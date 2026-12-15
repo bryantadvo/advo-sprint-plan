@@ -12,8 +12,9 @@ What it says, per sprint:
   - how many tickets are finished (Done or Closed), and the hours left on the open ones by our estimates
   - Finished, In review (waiting for a check), In progress, Not started, each with its owner
   - Needs a look: in progress or in review with no note and no stage change for 3 working days or more; a Critical
-    or High bug with nothing for 2 working days; any ticket with nobody assigned; a ticket not started once half the
-    sprint is gone
+    or High bug with nothing for 2 working days; a ticket someone took that is still in Backlog after 2 working days;
+    tickets nobody has picked up once half the sprint is gone. The team grabs its own work (assigns itself and moves
+    the ticket to In progress); the check-in never assigns anyone and never suggests who should.
   - what each person holds that is still open
 """
 import argparse, json, os
@@ -103,12 +104,14 @@ def main():
         hrs = [plan[t['code']]['fix'] for t in rows if t.get('stage') not in FINISHED and plan.get(t['code'], {}).get('fix')]
         left = f" About {sum(h[0] for h in hrs)} to {sum(h[1] for h in hrs)} hours of work left by our estimates." if hrs else ''
         out.append(f"{len(done)} of {len(rows)} tickets finished.{left}")
-        for head, group in (('Finished', done), ('In review, waiting for a check', review), ('In progress', work), ('Not started', todo)):
+        up = [t for t in todo if not t.get('assignee')]
+        todo = [t for t in todo if t.get('assignee')]
+        for head, group in (('Finished', done), ('In review, waiting for a check', review), ('In progress', work), ('Taken, not started', todo), ('Up for grabs, nobody on it yet', up)):
             if group:
                 out.append(f"\n{head} ({len(group)})")
                 for t in group:
                     quiet = workdays(last_move(t), today)
-                    out.append(line(t, f", {quiet} working days since its last note or move" if head != 'Finished' and quiet >= 2 else ''))
+                    out.append(line(t, f", {quiet} working days since its last note or move" if head in ('In review, waiting for a check', 'In progress', 'Taken, not started') and quiet >= 2 else ''))
 
         flags = []
         for t in review + work:
@@ -120,11 +123,13 @@ def main():
                 continue
             if t['type'] == 'bug' and t.get('severity') in ('Critical', 'High') and workdays(last_move(t), today) >= 2:
                 flags.append(f"  {t['code']} is a {t['severity']} bug with nothing for 2 working days or more.")
-            if not t.get('assignee') or t.get('assignee') == 'Nobody':
-                flags.append(f"  {t['code']} has nobody assigned.")
-        if day_n * 2 >= total_days:
-            for t in todo:
-                flags.append(f"  {t['code']} has not started and half the sprint is gone. Keep it, or move it to the next sprint?")
+            # The team grabs its own work (assigns itself, moves it to In progress); nobody is assigned for them.
+            # A ticket someone took but never started is worth a word.
+            if t.get('assignee') and t.get('stage') in ('Backlog', 'Triage') and workdays(max(last_move(t), start - timedelta(days=1)), today) >= 2:
+                flags.append(f"  {t['code']} is {first(t.get('assignee'))}'s but still in {t['stage']}. Is it started? It moves to In progress when work begins.")
+        grabs = up
+        if day_n * 2 >= total_days and grabs:
+            flags.append(f"  {len(grabs)} ticket(s) nobody has picked up and half the sprint is gone ({', '.join(t['code'] for t in grabs)}). Keep them for the team to grab, or take them out at the next meeting?")
         if missing:
             flags.append(f"  {missing} ticket(s) in the sprint could not be read (archived, or not a dev ticket).")
         if flags:
@@ -133,7 +138,7 @@ def main():
 
         load = {}
         for t in rows:
-            if t.get('stage') not in FINISHED:
+            if t.get('stage') not in FINISHED and t.get('assignee'):
                 load.setdefault(first(t.get('assignee')), []).append(t['code'])
         if load:
             out.append('\nStill open, by person')

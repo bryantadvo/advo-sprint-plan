@@ -181,6 +181,7 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
                  + (pill('fl', f"{len(j['files'])} file{'s' if len(j['files']) != 1 else ''}") if j.get('files') else '')
                  + (pill('as', 'New title: ' + html.escape(j['title'])) if j.get('title') else '')
                  + ''.join(pill('as', f"{k.title()}: " + (html.escape(str(j[k])) if j[k] else 'take it out')) for k in ('sprint', 'epic') if k in j)
+                 + (pill('as', 'Leaves a running sprint') if j.get('move') else '')
                  + (pill('as', 'Followers: ' + html.escape(', '.join(j['followers']))) if j.get('followers') else ''))
         # screenshots are embedded so the page works on its own
         imgs = ''

@@ -56,6 +56,7 @@ def main():
     ap.add_argument('--plan', required=True)
     ap.add_argument('--sprints')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--snapshot', help='data/snapshot.json: what the last published page showed; prints what changed since, then saves the new one')
     ap.add_argument('--asof', help='the date shown in the header, e.g. "Tue Dec 15" (default today, Arizona)')
     a = ap.parse_args()
 
@@ -120,6 +121,38 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     with open(a.out, 'w') as f:
         f.write(tpl.replace('__DATA__', blob))
+
+    # What the page showed last time vs now, for every running sprint: tickets added or taken out by anyone (in the
+    # app, not only through this skill), who picked one up, and stage moves. So the page is never trusted over the app.
+    if a.snapshot:
+        now_snap = {s['name']: {c: {'who': by[c].get('assignee') or '', 'stage': by[c].get('stage') or ''} for c in s['tickets']}
+                    for s in sprints if s.get('live')}
+        try:
+            old = load(a.snapshot)
+        except (OSError, ValueError):
+            old = None
+        if old is not None:
+            notes = []
+            for name in sorted(set(old) | set(now_snap)):
+                o, n = old.get(name), now_snap.get(name)
+                if o is None:
+                    notes.append(f'new sprint "{name}" with {len(n)} open ticket(s)')
+                    continue
+                if n is None:
+                    notes.append(f'"{name}" is no longer running (ended or completed)')
+                    continue
+                for c in sorted(set(n) - set(o)):
+                    notes.append(f'{c} was added to "{name}"')
+                for c in sorted(set(o) - set(n)):
+                    notes.append(f'{c} left "{name}" ({"finished or closed" if c not in by else "taken out"})')
+                for c in sorted(set(o) & set(n)):
+                    if o[c]['who'] != n[c]['who']:
+                        notes.append(f'{c} in "{name}" was picked up by {n[c]["who"] or "nobody (unassigned)"}')
+                    if o[c]['stage'] != n[c]['stage']:
+                        notes.append(f'{c} in "{name}" moved from {o[c]["stage"]} to {n[c]["stage"]}')
+            print('since the last build: ' + ('; '.join(notes) if notes else 'no change in the running sprints'))
+        with open(a.snapshot, 'w') as f:
+            json.dump(now_snap, f, indent=1, sort_keys=True)
 
     gone = sorted(c for c in pt if c not in by)
     print(f'wrote {a.out}: {len(tickets)} open dev tickets ({len(unsized)} not in the plan), {len(sprints)} sprints')

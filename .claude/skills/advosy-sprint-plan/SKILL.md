@@ -47,8 +47,11 @@ Scratch files go in the session scratchpad (`$SP`), never the repo.
 
 1. **Refresh**: `node scripts/tickets.js $SP/sp` writes `tickets.json`, `sprints.json` and `epics.json`, and prints
    the open dev tickets, how many sit in no running or coming sprint, and each live sprint.
-2. **Build**: `python3 scripts/build.py --board $SP/sp/tickets.json --plan data/plan.json --sprints $SP/sp/sprints.json --out $SP/sprint-plan.html`.
-   It prints the open tickets missing from the plan and the plan entries that are no longer open.
+2. **Build**: `bash scripts/refresh.sh $SP` runs step 1 and builds `$SP/sprint-plan/index.html` (build.py with
+   `--snapshot data/snapshot.json`). It prints the open tickets missing from the plan, the plan entries that are no
+   longer open, and **what changed in the running sprints since the last build**: tickets added or taken out, who
+   picked one up, stage moves, sprints started or ended. The team makes these changes in the app, so read that line
+   before drafting anything about a sprint, and trust the app over the page.
 3. **Tidy the plan.** Size every new ticket (Estimating). Remove closed ones from `tickets`, `epics` and
    `next_sprint`. Rebuild until it prints nothing to fix.
 4. **Look at it once** (a Playwright screenshot of the plan tab), then **publish**: find the page by title with
@@ -56,7 +59,7 @@ Scratch files go in the session scratchpad (`$SP`), never the repo.
    `base_version`, mode replace). Never make a second copy.
 5. **Changes** the reviewer asks for (a sprint, an epic, a merge, a note) are drafted as jobs, shown on the drafts
    page, and run only once accepted (below).
-6. **Commit** `data/plan.json` with a short message saying what changed.
+6. **Commit** `data/plan.json` and `data/snapshot.json` with a short message saying what changed.
 
 ## Changing tickets, sprints and epics
 
@@ -68,21 +71,40 @@ After a real run, each tool reloads and checks the result by a database read, an
 |---|---|---|
 | Comment or Internal note on a ticket, with files | `href`, `kind`, `marker`, `files`, `note.html` | `post.js` |
 | Change a ticket's title | `title` (under 46 characters) | `post.js` |
-| Assign, reassign | `assign`: `"me"` or the person's name as the picker shows it | `post.js` |
+| Assign, reassign (support tickets, or when the reviewer names the person) | `assign`: `"me"` or the person's name as the picker shows it | `post.js` |
 | Change the stage, Resolve, Close without doing it | `stage` (`change` + `to`, or `resolve`/`close` + `text`) | `post.js` |
-| Put a ticket in a sprint, move it, take it out | `sprint`: exact name, or `null` | `post.js` |
+| Put a ticket in a sprint, move it, take it out | `sprint`: exact name, or `null`; `"move": true` to take it out of a running sprint | `post.js` |
 | Put a ticket in an epic, move it, take it out | `epic`: exact title, or `null` | `post.js` |
 | Add followers | `followers` (on a dev ticket, team members the reviewer named) | `post.js` or `follow.js --asked` |
 | Make a sprint | `{"op": "sprint-create", name, goal, starts, ends}` (days, yyyy-mm-dd) | `sprint.js` |
 | Make an epic | `{"op": "epic-create", title, description}` | `sprint.js` |
-| Complete a sprint (start the next) | `{"op": "sprint-complete", sprint}` | `sprint.js` |
+| Complete a sprint (also makes the next one, below) | `{"op": "sprint-complete", sprint}` | `sprint.js` |
 | File a new bug or feature request (a split) | `{"op": "report", entry, then}`, with `note.html` for its first note | `report.js`, then a `post.js` job |
 
 - A job with no note sets `"no_note": true`. Every job has a `why` (what it is and why now), shown on its card.
 - `people.js "<Full Name>"` prints the mention link for a note and whether the app will tell that person.
 - `prep.js $SP/sp $SP/plan-jobs <CODE>` saves a ticket's whole record and its files, for a merge or a split.
-- Not possible in the app today: editing or deleting a sprint (NTD80M), or setting a ticket's points. Complete sprint
-  fails until the "Start next sprint" flow is fixed (CXT8FY). Ask the developers, never the database.
+- Not possible in the app today: editing or deleting a sprint (NTD80M, and the feature request to edit one), or
+  setting a ticket's points (Z1VS8P). Ask the developers, never the database.
+- **Completing a sprint makes the next one.** The app's Start next sprint flow mints a sprint the same length,
+  starting the day after, schedules its Planning and Review meetings, and moves every unfinished ticket onto it. It
+  fails today (CXT8FY). Once fixed, completing a sprint that ends before a break (Sprint 1 ends Dec 23) would make a
+  sprint over the holidays with an unchosen name, so say that on the card and draft it only when the reviewer wants
+  it. A feature request asks that Complete instead ask where open work goes and make nothing unless chosen.
+
+## Who works what
+
+The team picks its own work: each person assigns themselves to a ticket in a sprint and moves it to In progress
+(the reviewer, Dec 15). The skill never drafts an assignment for sprint work and never suggests who should take a
+ticket. Planning decides what goes in a sprint; the page and the check-in show what is still up for grabs.
+
+## Adding work mid-sprint
+
+Refresh first (Workflow step 2) and read what changed since the last build, then draft against the live sprint,
+never the page alone. A ticket already in a running sprint is someone's sprint work: post.js refuses to move it to
+another sprint or take it out unless the job says `"move": true`, which goes in only when the reviewer asked for that
+move, and its card says Leaves a running sprint. Adding a ticket to a sprint is an ordinary `sprint` job. After it
+runs, refresh and republish the planning page so the ticket shows as taken.
 
 ## Naming a sprint
 
@@ -116,8 +138,10 @@ Christmas).
 
 `python3 scripts/checkin.py --dir $SP/sp --plan data/plan.json` (after tickets.js) says where each running sprint
 stands: the day of the sprint, how many tickets are finished, the hours left by our estimates, each ticket by stage
-with its owner, what needs a look (no note or move for 3 working days, a Critical or High bug quiet for 2, nobody
-assigned, not started past the halfway point) and what each person still holds. `--sprint "<name>"` picks one,
+with its owner (Taken, not started and Up for grabs, nobody on it yet, listed apart), what needs a look (no note or
+move for 3 working days, a Critical or High bug quiet for 2, a ticket someone holds that is still in Backlog after 2
+working days, and past halfway, how many nobody has picked up) and what each assigned person still holds. A ticket
+nobody holds is never a problem on its own, since the team picks its own work. `--sprint "<name>"` picks one,
 `--asof yyyy-mm-dd` reports as of another day. Run it before each team meeting and at the sprint's halfway point;
 it changes nothing. Anything in Needs a look becomes a drafted Internal note to the owner, never a nudge sent
 without approval.

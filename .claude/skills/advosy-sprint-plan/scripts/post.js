@@ -15,6 +15,7 @@
 //                    only, and only when the reviewer asked for them by name),
 //         sprint: "<exact sprint name>" (add or move it to that sprint) | null (take it out of its sprint),
 //         epic: "<exact epic title>" (add or move it to that epic) | null (take it out of its epic) }
+//         move: true (only with sprint, when the reviewer asked: lets it leave a sprint that is still running),
 //         Leave sprint or epic out to keep it as it is. Dev tickets only (bug, feature request, story); the names must
 //         each match exactly one sprint or epic that is not archived (tickets.js lists them).
 // On a support ticket, a Comment may reach only people who can open the ticket: everyone it mentions, and the person it
@@ -107,6 +108,12 @@ const { runInPage } = require('./query.js');
     const [n] = await runInPage(page, k === 'sprint' ? `SELECT VALUE id FROM sprint WHERE name = ${JSON.stringify(job.sprint)}`
       : `SELECT VALUE id FROM epic WHERE title = ${JSON.stringify(job.epic)} AND array::len(<-_term_<-taxonomy[WHERE name = 'Archived' AND parent.name = 'Ticket Archive']) = 0`);
     if ((n || []).length !== 1) throw new Error(`${k}: ${(n || []).length} ${k === 'sprint' ? 'sprints are named' : 'epics (not archived) are titled'} "${job[k]}", need exactly 1`);
+  }
+  // A ticket already in a running sprint is someone's sprint work: moving it to another sprint, or taking it out, needs
+  // "move": true in the job, set only when the reviewer asked for that move (SKILL.md, Adding work mid-sprint).
+  if ('sprint' in job && job.move !== true) {
+    const [[cur]] = await runInPage(page, `SELECT VALUE { name: sprint.name, running: sprint.ends > time::now() } FROM ${ticketId} WHERE sprint != NONE`);
+    if (cur && cur.running && cur.name !== job.sprint) throw new Error(`sprint: ${ticketId} is already in the running sprint "${cur.name}"; ${job.sprint === null ? 'taking it out' : `moving it to "${job.sprint}"`} needs "move": true in the job, and only when the reviewer asked for it`);
   }
   if (follow.isSupport(ticketId) && KIND === 'Comment') {
     const aud = await follow.audience(run, ticketId);
