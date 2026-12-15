@@ -1,6 +1,6 @@
 ---
 name: advosy-sprint-plan
-description: Use when planning sprints for the Advosy ERP (advosy.app/tickets), sorting open bugs, feature requests and stories by area of the tool, sizing them (easy win, medium, large, epic), picking what goes in the next sprint, finding duplicates and related tickets, or refreshing the Advosy Sprint Planning page.
+description: Use when planning sprints for the Advosy ERP (advosy.app/tickets), sorting open bugs, feature requests and stories by area of the tool, sizing them, picking what goes in the next sprint, making sprints and epics or completing one, putting tickets in a sprint or an epic, merging duplicates, assigning or adding followers to dev tickets, or refreshing the Advosy Sprint Planning page. Has its own login and tools; it does not need advosy-ticket-review running.
 ---
 
 # Advosy Sprint Planning
@@ -8,42 +8,123 @@ description: Use when planning sprints for the Advosy ERP (advosy.app/tickets), 
 One page, **Advosy Sprint Planning**, that shows every open bug, feature request and story on advosy.app/tickets,
 grouped by area of the tool, with a rough estimate on each so a sprint can mix easy wins with bigger work.
 
-## How it fits with ticket review
+## On its own
 
-- **Reading** comes from the `advosy-ticket-review` skill. Its `board.js` writes `board.json` (every open ticket, in
-  full) and its `query.js` reads the sprints. Both use the shared logged-in browser, so this skill needs that skill
-  installed and a login (see Logging in).
-- **Writing to tickets never happens here.** A merge note, a close, a re-check note or a sprint change is drafted as
-  a ticket-review job and goes on the **Ticket Reply Drafts** page for the reviewer to accept, like any other
-  ticket work.
-- **This skill owns** `data/plan.json` (the planning record), `scripts/build.py` and `scripts/page.html`, and the
-  Advosy Sprint Planning page.
+This skill has its own tools in `scripts/` and its own logged-in browser, so it never needs `advosy-ticket-review`
+started. The tools that change tickets are copies of ticket review's, which are known to work; when one is fixed in
+either skill, copy the fix to the other.
+
+- **Reading**: `tickets.js` (every open ticket, every sprint, every epic, in one database read) and `query.js` (any
+  other read). Both are read only.
+- **Changing**: only through the app's own screens, as the logged-in reviewer, and only after the reviewer accepts
+  the draft (Approval). `post.js` (one ticket), `sprint.js` (sprints and epics), `follow.js`, `report.js`.
+- **This skill owns** `data/plan.json` (the planning record), `scripts/build.py` and `scripts/page.html`, the
+  Advosy Sprint Planning page, and the Sprint Planning Drafts page.
+- **Ticket review still owns** support tickets and their people: first replies, updates, follow-ups, closing them.
+  A support ticket is touched here only as part of a merge or a split.
 
 ## Logging in
 
-The ticket review tools log in as the reviewer, with a code emailed to them. That is the only way in today. Better
-options, for Gary to decide:
+Its own browser runs on port 9334 with its profile in `scripts/profiles/` (ticket review's is 9333), and the profile
+keeps the login between sessions on the same machine.
 
-1. **A read-only service login** for Tech and Tools automation. A login that can read tickets and sprints and
-   nothing else, with a key stored as an environment secret in the cloud session, so no one's email code is needed.
-2. **A read-only export.** The app writes the open tickets and sprints to a file on a schedule (or an API endpoint
-   returns them), and this skill reads that.
+1. `bash scripts/ensure-server.sh`. Exit 0 means logged in; 2 means run login.js.
+2. `node scripts/login.js > login.out &` (the reviewer's email from `defaults.json`, or pass another). It asks the
+   app for a code and waits two minutes for it.
+3. Read the newest code from the reviewer's Gmail (`from:noreply@advosy.app subject:"Verification Code"
+   newer_than:1h`, newest thread first), write it to `scripts/login.code`, and wait for LOGGED IN in `login.out`.
+   Never mark, label or archive the email.
 
-Until then, reuse the ticket review login (`ensure-server.sh`, then `login.js` if it says NOT LOGGED IN).
+When ticket review's browser is already logged in during the same session, a command can borrow it with
+`ADVOSY_PORT=9333` instead of logging in twice. Log in only as the person running the session.
+
+Better options, for Gary to decide: a service login for Tech and Tools automation (its key a cloud secret, so no one's
+email code is needed), or a read-only export the app writes on a schedule.
 
 ## Workflow
 
-1. **Refresh the data** (ticket review tools in `$T`, scratch in `$SP`):
-   - `node $T/board.js $SP/board --repo <platform repo>` (`board.json`)
-   - `node $T/query.js --out $SP/sprints.json "SELECT name, goal, starts, ends, tickets.map(|\$t| <string>\$t) AS tickets FROM sprint"`
-2. **Build** `python3 scripts/build.py --board $SP/board/board.json --plan data/plan.json --sprints $SP/sprints.json --out $SP/sprint-plan.html`.
+Scratch files go in the session scratchpad (`$SP`), never the repo.
+
+1. **Refresh**: `node scripts/tickets.js $SP/sp` writes `tickets.json`, `sprints.json` and `epics.json`, and prints
+   the open dev tickets, how many sit in no running or coming sprint, and each live sprint.
+2. **Build**: `python3 scripts/build.py --board $SP/sp/tickets.json --plan data/plan.json --sprints $SP/sp/sprints.json --out $SP/sprint-plan.html`.
    It prints the open tickets missing from the plan and the plan entries that are no longer open.
-3. **Tidy the plan.** Size every new ticket (below). Remove closed ones from `tickets`, `epics` and `first_sprint`.
-   Rebuild until it prints nothing to fix.
-4. **Look at it once** (Playwright screenshot of the plan tab), then **publish**. Find the page by title with
+3. **Tidy the plan.** Size every new ticket (Estimating). Remove closed ones from `tickets`, `epics` and
+   `first_sprint`. Rebuild until it prints nothing to fix.
+4. **Look at it once** (a Playwright screenshot of the plan tab), then **publish**: find the page by title with
    `list_artifacts` ("Advosy Sprint Planning") and republish it in place (`publish_files`, slug and live
    `base_version`, mode replace). Never make a second copy.
-5. **Commit** `data/plan.json` with a short message saying what changed (new tickets sized, a merge, a re-check).
+5. **Changes** the reviewer asks for (a sprint, an epic, a merge, a note) are drafted as jobs, shown on the drafts
+   page, and run only once accepted (below).
+6. **Commit** `data/plan.json` with a short message saying what changed.
+
+## Changing tickets, sprints and epics
+
+Each change is one job folder in `$SP/plan-jobs/<NAME>/` with a `job.json` (and a `note.html` when it writes on the
+ticket). Every tool takes `--dry` first: it opens the screen, checks every choice is offered, and clicks nothing.
+After a real run, each tool reloads and checks the result by a database read, and exits 1 if anything does not match.
+
+| To | Job | Tool |
+|---|---|---|
+| Comment or Internal note on a ticket, with files | `href`, `kind`, `marker`, `files`, `note.html` | `post.js` |
+| Assign, reassign | `assign`: `"me"` or the person's name as the picker shows it | `post.js` |
+| Change the stage, Resolve, Close without doing it | `stage` (`change` + `to`, or `resolve`/`close` + `text`) | `post.js` |
+| Put a ticket in a sprint, move it, take it out | `sprint`: exact name, or `null` | `post.js` |
+| Put a ticket in an epic, move it, take it out | `epic`: exact title, or `null` | `post.js` |
+| Add followers | `followers` (on a dev ticket, team members the reviewer named) | `post.js` or `follow.js --asked` |
+| Make a sprint | `{"op": "sprint-create", name, goal, starts, ends}` (days, yyyy-mm-dd) | `sprint.js` |
+| Make an epic | `{"op": "epic-create", title, description}` | `sprint.js` |
+| Complete a sprint (start the next) | `{"op": "sprint-complete", sprint}` | `sprint.js` |
+| File a new bug or feature request (a split) | an entry in a tickets file | `report.js`, then a `post.js` job |
+
+- A job with no note sets `"no_note": true`. Every job has a `why` (what it is and why now), shown on its card.
+- `people.js "<Full Name>"` prints the mention link for a note and whether the app will tell that person.
+- `prep.js $SP/sp $SP/plan-jobs <CODE>` saves a ticket's whole record and its files, for a merge or a split.
+- Not possible in the app today: editing or deleting a sprint (NTD80M), editing a ticket's title. Complete sprint
+  fails until the "Start next sprint" flow is fixed (CXT8FY). Ask the developers, never the database.
+
+## Approval
+
+Nothing changes on advosy.app until the reviewer accepts it. All drafts go on one standing page, **Sprint Planning
+Drafts**, republished in place for every batch (find it by title with `list_artifacts`; create it only the first
+time, private, with capabilities `{"db": {}}`).
+
+1. `python3 scripts/build-review.py $SP/plan-jobs $SP/drafts.html <FOLDER> ... --board $SP/sp` builds it and prints
+   the answers collection for this build.
+2. The reviewer marks each card Accept, Modify or Don't send, with a comment if they like.
+3. Read the answers with `db_list` on that collection, saved to a file, then
+   `python3 scripts/answers.py $SP/plan-jobs <answers file> <FOLDER> ...`. Only the folders it lists under accept are
+   run. A comment that asks for a change on an Accept is done as asked. A draft changed after it was marked shows as
+   changed and is shown again, never run.
+4. Run each accepted job (`post.js` or `sprint.js`), one at a time, and report what each did.
+
+## Who can open a ticket
+
+A support ticket opens only for its reporter, its followers, its assignee and the team (Tech and Tools or
+Integrator seat holders). `post.js` refuses a Comment that would reach someone who cannot open it, and names the
+followers to add. People off the team are never added to a dev ticket; they hear about it on their support ticket.
+
+## Dev tickets
+
+A team member follows a dev ticket when the reviewer asks for them by name (`followers` in a job, or
+`follow.js <href> "<Full Name>" --asked`). An Internal note mentions team members; a Comment is for the person who
+filed it.
+
+## Reaching someone the app cannot tell
+
+Someone with no active seat gets no notice from the app. `people.js` says so and prints their work email, for a
+Google Chat or email message instead, drafted for the reviewer like any other.
+
+## In progress
+
+`post.js` moves a support ticket through In progress before a Resolve, or when a Comment answers it from Triage or
+Backlog. Dev tickets are never moved that way.
+
+## Filing new tickets
+
+`report.js <tickets file> <index> [--dry]` files one bug or feature request through the app's Report dialog and
+prints its link. Then add its details note with a `post.js` job. Use it to split a ticket that holds two pieces of
+work; the old ticket gets an Internal note naming the new one.
 
 ## The plan record (`data/plan.json`)
 
@@ -61,15 +142,15 @@ Until then, reuse the ticket review login (`ensure-server.sh`, then `login.js` i
   open sprints.
 - `related`: hand-made pairs the build cannot find on its own (a duplicate pair, two halves of one fix).
 
-Live facts (title, stage, assignee, severity, sprint) always come from `board.json`; never copy them into the plan.
+Live facts (title, stage, assignee, severity, sprint, epic) always come from `tickets.json`; never copy them into the plan.
 
 ## Estimating
 
 - Estimates are rough, from the ticket's notes and the code findings already on it. Say so on the page (it does).
 - Read the production code (`origin/main` of the platform repo) when a size is unclear. A ticket that may already be
   fixed is `check` until it is re-checked on the live site.
-- A re-check that finds it fixed or still broken is a ticket-review note (drafted, accepted, posted), and the
-  ticket's `next` here says what was found.
+- A re-check that finds it fixed or still broken is an Internal note on the ticket (drafted, accepted, posted), and
+  the ticket's `next` here says what was found.
 
 ## Related tickets
 
@@ -89,7 +170,7 @@ one names by code in its description or notes, and the pairs in `related`. Only 
   the keeper and another was folded into it, they get a Comment on theirs saying what was added and why.
 - People can be attached to their own ticket. When a merge could upset the person who filed either one, hold both
   jobs and ask the team first (Dec 15, the Plate pair 1XZQWR and VC5D6P).
-- Both jobs go on the Ticket Reply Drafts page; the keeper's note posts first.
+- Both jobs go on the Sprint Planning Drafts page; the keeper's note posts first.
 
 ## The page
 
@@ -100,5 +181,6 @@ one names by code in its description or notes, and the pairs in `related`. Only 
 
 ## Writing
 
-The ticket-review house style holds here too. Plain words, the way a person talks; no colon in the middle of a
-sentence; record, field and entry, never row or column.
+`note-rules.md` is the house style (a copy of ticket review's; keep the two in step), and `lint.js` checks every
+note before it posts. Plain words, the way a person talks; no colon in the middle of a sentence; record, field and
+entry, never row or column; never "paper" or "paperwork". A note posts as the reviewer, so what they did is "I".

@@ -1,0 +1,6 @@
+# the logged-in browser profile, its log and a one-time login code never leave the machine
+.claude/skills/advosy-sprint-plan/scripts/profiles/
+.claude/skills/advosy-sprint-plan/scripts/server.log
+.claude/skills/advosy-sprint-plan/scripts/login.code
+*.out
+__pycache__/

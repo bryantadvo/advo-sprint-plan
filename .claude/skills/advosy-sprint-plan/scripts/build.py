@@ -2,15 +2,15 @@
 """Build the Advosy Sprint Planning page.
 
 Usage:
-  python3 build.py --board <board.json> --plan <plan.json> [--sprints <sprints.json>] --out <index.html>
+  python3 build.py --board <tickets.json> --plan <plan.json> [--sprints <sprints.json>] --out <index.html>
 
-  board.json    every open ticket, as advosy-ticket-review's board.js writes it (the live facts: title, stage,
+  tickets.json  every open ticket, as tickets.js writes it (the live facts: title, stage,
                 assignee, severity, sprint, description, notes, linked support tickets)
   plan.json     our planning record (data/plan.json): area, summary, size, estimate, kind and next step per
                 ticket, plus the areas, epics, the suggested first sprint and hand-made relations
-  sprints.json  optional, the sprints as query.js returns them (see SKILL.md, Reading the sprints)
+  sprints.json  optional, the sprints as tickets.js writes them
 
-Live facts always come from board.json; plan.json only adds what a person decided. The script prints what the
+Live facts always come from tickets.json; plan.json only adds what a person decided. The script prints what the
 plan is missing (open tickets not sized yet) and what it holds that is no longer open, so the plan can be tidied.
 """
 import argparse, json, re, sys
