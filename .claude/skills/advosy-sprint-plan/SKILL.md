@@ -50,7 +50,7 @@ Scratch files go in the session scratchpad (`$SP`), never the repo.
 2. **Build**: `python3 scripts/build.py --board $SP/sp/tickets.json --plan data/plan.json --sprints $SP/sp/sprints.json --out $SP/sprint-plan.html`.
    It prints the open tickets missing from the plan and the plan entries that are no longer open.
 3. **Tidy the plan.** Size every new ticket (Estimating). Remove closed ones from `tickets`, `epics` and
-   `first_sprint`. Rebuild until it prints nothing to fix.
+   `next_sprint`. Rebuild until it prints nothing to fix.
 4. **Look at it once** (a Playwright screenshot of the plan tab), then **publish**: find the page by title with
    `list_artifacts` ("Advosy Sprint Planning") and republish it in place (`publish_files`, slug and live
    `base_version`, mode replace). Never make a second copy.
@@ -83,6 +83,13 @@ After a real run, each tool reloads and checks the result by a database read, an
 - `prep.js $SP/sp $SP/plan-jobs <CODE>` saves a ticket's whole record and its files, for a merge or a split.
 - Not possible in the app today: editing or deleting a sprint (NTD80M), or setting a ticket's points. Complete sprint
   fails until the "Start next sprint" flow is fixed (CXT8FY). Ask the developers, never the database.
+
+## Naming a sprint
+
+A sprint's name is a very short summary of what it is for, 25 characters at most ("Pre-holiday fixes"), never a
+number like "Sprint 1" (the reviewer, Dec 15). The name goes on the drafts page's Make a sprint card for the person
+running the skill to accept or change **before** the sprint is made; the app cannot rename a sprint yet, so a
+wrong name sticks until a developer changes it. sprint.js refuses a numbered or long name.
 
 ## Sprint dates
 
@@ -145,7 +152,10 @@ live `base_version`, mode replace). It declares `{"db": {}}`; never make a secon
    before tickets go into it), and report what each did.
    A `report` job files the ticket, then its `then` runs as a `post.js` job on the new ticket's href, with the
    same `note.html`.
-5. Once everything accepted has run, rebuild the drafts page with only what is still waiting (an empty batch shows
+5. **Then refresh the planning page, every time.** `bash scripts/refresh.sh $SP` reads everything again and rebuilds
+   it; republish it in place. A ticket put in a sprint then shows under In a sprint now and leaves the lists to pick
+   from, so nobody grabs it twice. Take those tickets out of `next_sprint` and commit `plan.json`.
+6. Once everything accepted has run, rebuild the drafts page with only what is still waiting (an empty batch shows
    that nothing is waiting).
 
 ## Who can open a ticket
@@ -178,6 +188,8 @@ work; the old ticket gets an Internal note naming the new one.
 
 ## The plan record (`data/plan.json`)
 
+- `next_sprint`: codes suggested for the next sprint, and `notes.next_sprint` says when and why. Once a sprint is
+  made, take its tickets out (build.py names any still listed).
 - `areas`: the tabs, in order: `id`, `name`, and a one-line `lede`.
 - `tickets`: one entry per open dev ticket, keyed by short code:
   - `area`: an area id.
@@ -188,8 +200,7 @@ work; the old ticket gets an Internal note naming the new one.
   - `kind`: UI, Flow, Flow engine, Permission, Data, Email, Notifications, Integration, Docs, Code cleanup.
   - `next`: the one next step, in a sentence.
 - `epics`: `name`, `why`, `tickets` (codes). A ticket can sit in an epic and a size column both.
-- `first_sprint`: codes, in order. `notes.first_sprint` says why; `notes.sprints` says what can be done about the
-  open sprints.
+- `notes.sprints` says what can be done about the open sprints.
 - `related`: hand-made pairs the build cannot find on its own (a duplicate pair, two halves of one fix).
 
 Live facts (title, stage, assignee, severity, sprint, epic) always come from `tickets.json`; never copy them into the plan.
@@ -225,7 +236,10 @@ one names by code in its description or notes, and the pairs in `related`. Only 
 ## The page
 
 - Advosy green `#0a8650` for the header and accents only (one CSS variable, `--g`, in `page.html`).
-- Tabs: Sprint plan (suggested first sprint, everything by size, epics), one per area, Open sprints.
+- Tabs: Sprint plan, one per area, Open sprints. The Sprint plan tab runs: **In a sprint now** (each running sprint's
+  open tickets, split into Up for grabs, with nobody assigned, and Someone is on it), **Suggested next sprint**,
+  **Ready to pick, by size** (only tickets in no running sprint), and Epics. A ticket in a sprint is dimmed on its
+  area tab and carries the sprint's name. There is ONE planning page: always republish it, never a copy.
 - Each ticket: short code as a link with a small copy button, a Bug / Feature / Story tag, title, summary, size,
   estimate, kind, severity, stage and owner, sprint, Next, and the related line.
 

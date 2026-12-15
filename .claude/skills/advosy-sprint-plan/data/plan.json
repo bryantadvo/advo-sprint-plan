@@ -849,20 +849,6 @@
    ]
   }
  ],
- "first_sprint": [
-  "CXT8FY",
-  "JXC1VV",
-  "FZZQTG",
-  "SN1CTD",
-  "Z5GGZ3",
-  "G3AV6R",
-  "R4P8RR",
-  "6BGFBT",
-  "P9Y442",
-  "44X9YN",
-  "ZEZ7PJ",
-  "CWFPSM"
- ],
  "related": [
   [
    "CXT8FY",
@@ -890,7 +876,10 @@
   ]
  ],
  "notes": {
-  "first_sprint": "Sprint 1 runs Wed Dec 16 to Wed Dec 23, before the Christmas break: the easy wins, the one blocking seating (JXC1VV), and Complete sprint (CXT8FY) so the sprint can close. NTD80M waits for the next sprint. Add more as these finish; the hours may come in under our estimates.",
-  "sprints": "The app can't edit or delete a sprint yet (NTD80M), and Complete sprint fails every time (CXT8FY). Until CXT8FY ships, open sprints stay on the list. Gary could remove empty test sprints in the database, or we complete them once CXT8FY is fixed."
- }
+  "sprints": "The app can't edit or delete a sprint yet (NTD80M), and Complete sprint fails every time (CXT8FY). Until CXT8FY ships, open sprints stay on the list. Gary could remove empty test sprints in the database, or we complete them once CXT8FY is fixed.",
+  "next_sprint": "After the Christmas break, from Mon Jan 4. NTD80M waits here; fill the rest at planning."
+ },
+ "next_sprint": [
+  "NTD80M"
+ ]
 }

@@ -2,7 +2,10 @@
 // The sprint and epic changes that belong to no one ticket, made through the app's own screens as the logged-in
 // reviewer, one per run, then checked by a database read. (Putting a ticket in a sprint or an epic, or taking it out,
 // is a post.js job on that ticket: "sprint" / "epic".) --dry opens the form, fills it, prints it and cancels.
-//   { "op": "sprint-create", "name": "Sprint 1", "goal": "<optional>", "starts": "2027-01-04", "ends": "2027-01-15" }
+//   { "op": "sprint-create", "name": "Pre-holiday fixes", "goal": "<optional>", "starts": "2027-01-04", "ends": "2027-01-15" }
+//       The name is a very short summary of what the sprint is for, 25 characters at most, never a number like
+//       "Sprint 1" (the reviewer, Dec 15). It is shown on the drafts page before the sprint is made, since the app
+//       cannot rename a sprint.
 //       /tickets, Backlog's "Create sprint" (New sprint form). The app sets 9 AM on the first day and 2 PM on the last,
 //       Arizona time. Refused when a sprint already has this name (the Sprint menus pick by name), when it starts or
 //       ends on a weekend, and when a company holiday falls inside it (data/holidays.json, from the handbook's Holiday
@@ -35,6 +38,8 @@ const ARCHIVED = "array::len(<-_term_<-taxonomy[WHERE name = 'Archived' AND pare
   // what the job asks, before any page opens
   if (job.op === 'sprint-create') {
     if (!(job.name || '').trim()) throw new Error('name is required');
+    if (/^\s*sprint\s*#?\d+\s*$/i.test(job.name)) throw new Error('name: a very short summary of the sprint, not a number like "Sprint 1"');
+    if (job.name.trim().length > 25) throw new Error(`name: ${job.name.trim().length} characters; keep it to 25 or fewer, a very short summary`);
     if (!DAY.test(job.starts || '') || !DAY.test(job.ends || '')) throw new Error('starts and ends are days, yyyy-mm-dd');
     if (job.ends <= job.starts) throw new Error('a sprint must end after it starts');
     const wd = d => new Date(d + 'T12:00:00Z').getUTCDay();

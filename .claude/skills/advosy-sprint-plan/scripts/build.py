@@ -77,6 +77,15 @@ def main():
             if p in rel and q in by and q not in rel[p]:
                 rel[p].append(q)
 
+    # A sprint is live until it ends. A ticket in a live sprint is taken: the page shows it under that sprint and
+    # leaves it out of what is ready to pick (the reviewer, Dec 15).
+    raw = []
+    if a.sprints:
+        raw = load(a.sprints)
+        raw = raw[0] if raw and isinstance(raw[0], list) else raw
+    now = datetime.now(timezone.utc)
+    live = {s['name'] for s in raw if s.get('ends') and datetime.fromisoformat(s['ends'].replace('Z', '+00:00')) > now}
+
     tickets, unsized = [], []
     for t in sorted(dev, key=lambda t: t['created']):
         c, p = t['code'], pt.get(t['code'])
@@ -87,24 +96,25 @@ def main():
             'c': c, 'id': t['id'], 't': t['title'], 'a': p['area'], 's': p.get('summary', ''), 'size': p.get('size', 'unsized'),
             'est': [p.get('review', 0)] + list(p.get('fix', [0, 0])) if p.get('size') != 'unsized' else None,
             'k': p.get('kind', ''), 'n': p.get('next', ''), 'sev': t.get('severity') or '', 'st': t['stage'],
-            'who': (t.get('assignee') or 'Unassigned').replace('Gary W Fenn', 'Gary'), 'sprint': t.get('sprint') or '',
+            'who': (t.get('assignee') or 'Unassigned').replace('Gary W Fenn', 'Gary'),
+            'sprint': t.get('sprint') if t.get('sprint') in live else '',
         })
     areas = list(plan.get('areas', []))
     if unsized:
         areas.append({'id': 'unsorted', 'name': 'Not sorted yet', 'lede': 'Open since the last planning pass. Give each an area, a summary and an estimate in plan.json.'})
 
     sprints = []
-    if a.sprints:
-        raw = load(a.sprints)
-        raw = raw[0] if raw and isinstance(raw[0], list) else raw
+    if raw:
         for s in sorted(raw, key=lambda s: s.get('starts') or ''):
             codes = [i[-6:].upper() for i in s.get('tickets') or []]
             sprints.append({'name': s['name'], 'dates': f"{day(s['starts'])} to {day(s['ends'])}" if s.get('starts') and s.get('ends') else '',
-                            'goal': s.get('goal') or '', 'tickets': [c for c in codes if c in by], 'closed': sum(c not in by for c in codes)})
+                            'goal': s.get('goal') or '', 'tickets': [c for c in codes if c in by], 'closed': sum(c not in by for c in codes),
+                            'live': s['name'] in live})
 
     asof = a.asof or datetime.now(AZ).strftime('%a %b ') + str(datetime.now(AZ).day)
     data = {'asof': asof, 'tickets': tickets, 'areas': areas, 'epics': plan.get('epics', []),
-            'first_sprint': plan.get('first_sprint', []), 'notes': plan.get('notes', {}), 'sprints': sprints,
+            'next_sprint': [c for c in plan.get('next_sprint', []) if c in by and not by[c].get('sprint') in live],
+            'notes': plan.get('notes', {}), 'sprints': sprints,
             'related': {c: [[o, by[o]['id']] for o in v] for c, v in rel.items() if v}}
     tpl = open(__file__.rsplit('/', 1)[0] + '/page.html').read()
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -116,7 +126,10 @@ def main():
     if unsized:
         print('not in plan.json yet (size them): ' + ', '.join(unsized))
     if gone:
-        print('in plan.json but no longer open (remove them, and from epics/first_sprint): ' + ', '.join(gone))
+        print('in plan.json but no longer open (remove them, and from epics/next_sprint): ' + ', '.join(gone))
+    taken = [c for c in plan.get('next_sprint', []) if c in by and by[c].get('sprint') in live]
+    if taken:
+        print('in next_sprint but already in a sprint (take them out of next_sprint): ' + ', '.join(taken))
 
 
 if __name__ == '__main__':

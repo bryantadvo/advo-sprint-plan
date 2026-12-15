@@ -118,7 +118,8 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
             e = lambda k: html.escape(str(j.get(k) or ''))
             if prev != 'OPS': parts.append("<div class=t><b>Sprints and epics</b></div>"); prev = 'OPS'
             if j['op'] == 'sprint-create':
-                head, body = 'Make a sprint', (f"<p>Make the sprint <b>{e('name')}</b>, from {e('starts')} at 9 AM to {e('ends')} at 2 PM, Arizona time.</p>"
+                head, body = 'Make a sprint', (f"<p>Make the sprint <b>{e('name')}</b>, from {e('starts')} at 9 AM to {e('ends')} at 2 PM, Arizona time. "
+                                              "Its name stays as it is once made, so change it with Modify if it doesn't fit.</p>"
                                               + (f"<p>Its goal is “{e('goal')}”</p>" if j.get('goal') else '<p>It has no goal written yet.</p>')
                                               + "<p><em>The app has no edit or delete for a sprint yet, so check the name and dates.</em></p>")
             elif j['op'] == 'epic-create':
