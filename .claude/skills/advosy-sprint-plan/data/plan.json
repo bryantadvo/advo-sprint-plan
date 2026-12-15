@@ -839,7 +839,6 @@
  ],
  "first_sprint": [
   "CXT8FY",
-  "NTD80M",
   "JXC1VV",
   "FZZQTG",
   "SN1CTD",
@@ -879,7 +878,7 @@
   ]
  ],
  "notes": {
-  "first_sprint": "Easy wins plus the two that make sprints work (CXT8FY and NTD80M) and the one blocking seating (JXC1VV).",
+  "first_sprint": "Sprint 1 runs Wed Dec 16 to Wed Dec 23, before the Christmas break: the easy wins, the one blocking seating (JXC1VV), and Complete sprint (CXT8FY) so the sprint can close. NTD80M waits for the next sprint. Add more as these finish; the hours may come in under our estimates with AI helping the team.",
   "sprints": "The app can't edit or delete a sprint yet (NTD80M), and Complete sprint fails every time (CXT8FY). Until CXT8FY ships, open sprints stay on the list. Gary could remove empty test sprints in the database, or we complete them once CXT8FY is fixed."
  }
 }

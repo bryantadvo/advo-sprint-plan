@@ -100,6 +100,9 @@ Christmas).
 - **Time off.** The 7.1 Vacation Policy (https://advosy.app/kb/handbook/vacation-policy) asks for PTO a week ahead
   (3 days at the least). At planning, ask who has approved time off inside the sprint's dates and plan less work for
   them; the app has no time-off records to read yet.
+- **Length.** Two weeks is the default, but a sprint can be shorter to finish before a break: Sprint 1 ran six
+  working days, Dec 16 to 23, ending before Christmas Eve (the reviewer, Dec 15). Fill a short sprint with what fits
+  and add more as tickets finish; the team works with AI, so our hour estimates may run high.
 - checkin.py leaves company holidays out of its working-day counts.
 
 ## Sprint check-in
