@@ -81,8 +81,12 @@ one names by code in its description or notes, and the pairs in `related`. Only 
 - The **oldest** ticket is the keeper. Everything useful on the newer one (severity, steps, expected and actual,
   design, files, the assignee, open questions, who follows it) moves to the keeper in one Internal note, with its
   files attached, before the newer one is closed (Close without doing it, reason naming the keeper).
-- People who follow or reported the newer one are told where it went (an Internal note to a team member, a Comment to
-  anyone else), unless they filed both.
+- Whoever reported or follows the ticket being closed gets a **Comment explaining why** it is closing (the same ask
+  as the keeper, filed earlier; everything copied there; the work still open), never a bare close. A follower is told
+  of every Comment, so a team member needs no mention (the app refuses one in a Comment). When their own ticket is
+  the keeper and another was folded into it, they get a Comment on theirs saying what was added and why.
+- People can be attached to their own ticket. When a merge could upset the person who filed either one, hold both
+  jobs and ask the team first (Dec 15, the Plate pair 1XZQWR and VC5D6P).
 - Both jobs go on the Ticket Reply Drafts page; the keeper's note posts first.
 
 ## The page
