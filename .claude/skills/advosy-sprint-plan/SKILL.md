@@ -102,7 +102,7 @@ Christmas).
   them; the app has no time-off records to read yet.
 - **Length.** Two weeks is the default, but a sprint can be shorter to finish before a break: Sprint 1 ran six
   working days, Dec 16 to 23, ending before Christmas Eve (the reviewer, Dec 15). Fill a short sprint with what fits
-  and add more as tickets finish; the team works with AI, so our hour estimates may run high.
+  and add more as tickets finish, since our hour estimates may run high.
 - checkin.py leaves company holidays out of its working-day counts.
 
 ## Sprint check-in
@@ -143,6 +143,10 @@ live `base_version`, mode replace). It declares `{"db": {}}`; never make a secon
    changed and is shown again, never run.
 4. Run each accepted job (`post.js`, `sprint.js` or `report.js`), one at a time, in page order (a sprint is made
    before tickets go into it), and report what each did.
+   A `report` job files the ticket, then its `then` runs as a `post.js` job on the new ticket's href, with the
+   same `note.html`.
+5. Once everything accepted has run, rebuild the drafts page with only what is still waiting (an empty batch shows
+   that nothing is waiting).
 
 ## Who can open a ticket
 

@@ -86,9 +86,10 @@ def main():
         todo = [t for t in rows if t not in done + review + work]
 
         def last_move(t):
+            # quiet time counts from the sprint's start at the earliest: a ticket is not stale for time before it
             moves = [when(t['stage_at']).date()] if t.get('stage_at') else []
             moves += [when(n['at']).date() for n in t.get('notes') or [] if n.get('at')]
-            return max(moves) if moves else start
+            return max(moves + [start - timedelta(days=1)])
 
         def line(t, extra=''):
             who = first(t.get('assignee'))

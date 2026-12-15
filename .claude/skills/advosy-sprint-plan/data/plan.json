@@ -753,6 +753,18 @@
    ],
    "kind": "Data",
    "next": "Flags with a note first, then the department queue."
+  },
+  "Z1VS8P": {
+   "area": "tickets",
+   "summary": "Let the team set points on a dev ticket (1, 2, 3, 5, 8 or 13) from its Details, next to Sprint and Epic, and show them on cards. The app already stores and totals them.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "UI",
+   "next": "Build a Points form and Details line like Sprint and Epic; the scale is in the ticket's note."
   }
  },
  "epics": [
@@ -878,7 +890,7 @@
   ]
  ],
  "notes": {
-  "first_sprint": "Sprint 1 runs Wed Dec 16 to Wed Dec 23, before the Christmas break: the easy wins, the one blocking seating (JXC1VV), and Complete sprint (CXT8FY) so the sprint can close. NTD80M waits for the next sprint. Add more as these finish; the hours may come in under our estimates with AI helping the team.",
+  "first_sprint": "Sprint 1 runs Wed Dec 16 to Wed Dec 23, before the Christmas break: the easy wins, the one blocking seating (JXC1VV), and Complete sprint (CXT8FY) so the sprint can close. NTD80M waits for the next sprint. Add more as these finish; the hours may come in under our estimates.",
   "sprints": "The app can't edit or delete a sprint yet (NTD80M), and Complete sprint fails every time (CXT8FY). Until CXT8FY ships, open sprints stay on the list. Gary could remove empty test sprints in the database, or we complete them once CXT8FY is fixed."
  }
 }
