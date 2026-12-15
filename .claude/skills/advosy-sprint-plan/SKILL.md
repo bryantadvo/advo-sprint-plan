@@ -78,9 +78,11 @@ one names by code in its description or notes, and the pairs in `related`. Only 
 
 ## Duplicates
 
-- The **oldest** ticket is the keeper. Everything useful on the newer one (severity, steps, expected and actual,
-  design, files, the assignee, open questions, who follows it) moves to the keeper in one Internal note, with its
-  files attached, before the newer one is closed (Close without doing it, reason naming the keeper).
+- The **oldest** ticket is the keeper. **No data is lost.** Everything on the newer one moves to the keeper word for
+  word in one Internal note (title, description, steps, expected and actual, severity, every note, who filed it, who
+  follows it), with its files attached and its assignee carried over. Before the close, read the posted note back and
+  check every field is in it. Followers on the team are added to the keeper (`follow.js --asked`, when the reviewer
+  asks). Only then is the newer one closed (Close without doing it, reason naming the keeper).
 - Whoever reported or follows the ticket being closed gets a **Comment explaining why** it is closing (the same ask
   as the keeper, filed earlier; everything copied there; the work still open), never a bare close. A follower is told
   of every Comment, so a team member needs no mention (the app refuses one in a Comment). When their own ticket is
