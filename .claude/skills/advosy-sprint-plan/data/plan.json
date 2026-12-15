@@ -1,0 +1,901 @@
+{
+ "updated": "2026-12-15",
+ "areas": [
+  {
+   "id": "tickets",
+   "name": "Tickets & sprints",
+   "lede": "The ticket pages and the sprint tools we plan with. CXT8FY and NTD80M make sprints usable."
+  },
+  {
+   "id": "flow",
+   "name": "Flows & automation",
+   "lede": "The flow engine, the flows that run on their own, and pages that show their runs. Most of the risky work sits here."
+  },
+  {
+   "id": "comms",
+   "name": "Notifications, emails & Inbox",
+   "lede": "What people receive from the app and what we see when they answer."
+  },
+  {
+   "id": "meet",
+   "name": "Meetings & calendar",
+   "lede": "L10s, Same Pages and the Google Calendar link. DVT24E and 9B356C ride on the Google sync work in ZMBD9R."
+  },
+  {
+   "id": "plate",
+   "name": "Plate & to-dos",
+   "lede": "The home page Plate and the to-dos on it. The Plate redesign (VC5D6P) touches most of these."
+  },
+  {
+   "id": "eos",
+   "name": "Scorecard & rocks",
+   "lede": "Scorecard metrics and rocks."
+  },
+  {
+   "id": "people",
+   "name": "People, seats & HR",
+   "lede": "People, organizations, seats, the Accountability Chart and time off."
+  },
+  {
+   "id": "leads",
+   "name": "Leads, claims & integrations",
+   "lede": "Sales intake, inspections, ClaimsForce checks and outside tools."
+  },
+  {
+   "id": "data",
+   "name": "Data cleanup tools",
+   "lede": "Tools for keeping people, roles and other records clean. All stories; they read best as one epic."
+  },
+  {
+   "id": "kb",
+   "name": "Knowledge base & documents",
+   "lede": "Support articles and the document editor. All small, mostly UI."
+  },
+  {
+   "id": "whole",
+   "name": "Whole app",
+   "lede": "Changes that reach every page."
+  }
+ ],
+ "tickets": {
+  "CXT8FY": {
+   "area": "tickets",
+   "summary": "Complete sprint calls a flow by a record id that is not on production, so no sprint can ever be completed.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "Flow",
+   "next": "Put the Start next sprint flow on production, or point the button at the right flow. Sprints can't close until this is done."
+  },
+  "DE6WMC": {
+   "area": "flow",
+   "summary": "A branch arm with an operator the engine doesn't know never matches and nothing warns. The canvas no longer offers those operators, so this is the safety net.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "Flow engine",
+   "next": "Refuse unknown operators when a flow is validated or activated."
+  },
+  "B6NHW9": {
+   "area": "flow",
+   "summary": "Support emails that fail to process stay in Postmark forever; nothing retries them on a schedule.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "Flow",
+   "next": "A scheduled flow that picks up and retries failed inbound emails."
+  },
+  "ZMBD9R": {
+   "area": "flow",
+   "summary": "The Google calendar flows ran thousands of times an hour. Partly fixed Nov 30, but Apply calendar changes is still off, so Google sync is not fully back.",
+   "size": "epic",
+   "review": 2,
+   "fix": [
+    16,
+    40
+   ],
+   "kind": "Flow",
+   "next": "Make the sync run only when Google reports a change, then turn Apply calendar changes back on. Anchors the Google Calendar epic."
+  },
+  "QEVJMD": {
+   "area": "flow",
+   "summary": "A heavy permission load froze the authorize module and took the app down. Time limits and an auto-reload went live Nov 30; the root cause (the module calling itself) is still open.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    16,
+    24
+   ],
+   "kind": "Flow engine",
+   "next": "Ask Gary to split it. Close the outage part that is live and keep the root cause as its own ticket."
+  },
+  "08JT3T": {
+   "area": "flow",
+   "summary": "The Flow Activity page crashed, then only half loaded under the run flood from ZMBD9R.",
+   "size": "check",
+   "review": 0.5,
+   "fix": [
+    0,
+    4
+   ],
+   "kind": "UI",
+   "next": "Re-test now that the run purge has finished. Close it if the page loads."
+  },
+  "XSBW9Y": {
+   "area": "flow",
+   "summary": "RSVP texts kept going to people who had already done the onboarding training. Gary turned the texting flows off Dec 10.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    0,
+    4
+   ],
+   "kind": "Flow",
+   "next": "Decide whether the texts come back. If not, close it. If they do, skip people who attended and new hires."
+  },
+  "R7WE8B": {
+   "area": "comms",
+   "summary": "When someone answers a ticket notice by text or email, the reply lands in the Inbox with no link to the ticket, and we match it by hand.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    12,
+    24
+   ],
+   "kind": "Flow",
+   "next": "Route replies back to their ticket (support+room addresses for email, the ticket link for texts)."
+  },
+  "HYNAR3": {
+   "area": "comms",
+   "summary": "Ticket notice emails are plain text, cut off around 120 characters, with a bare link, unlike the styled check emails.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "Email",
+   "next": "Send ticket notices in the styled template with the whole comment and an Open ticket button."
+  },
+  "HH3851": {
+   "area": "comms",
+   "summary": "Replies sent to people still carry the raw @mention in front of the message, so it reads like it isn't for them.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "Email",
+   "next": "Turn mentions into plain names in texts and emails. Best done with HYNAR3."
+  },
+  "1MFW7M": {
+   "area": "comms",
+   "summary": "When we convert a ticket to a bug or feature request, the person gets an email saying their ticket was closed.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "Email",
+   "next": "A duplicate of VTWPSY, which is older. The merge into VTWPSY and this close are drafted on the Ticket Reply Drafts page."
+  },
+  "R23S9S": {
+   "area": "comms",
+   "summary": "In an Inbox conversation, emails, texts and app messages look the same, and incoming emails lose their formatting.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    8,
+    16
+   ],
+   "kind": "UI",
+   "next": "Mark each message Email, Text or Message, and show emails with sender, subject and a safe formatted body."
+  },
+  "Z5GGZ3": {
+   "area": "meet",
+   "summary": "Ending an L10 showed \"Failed to end meeting\" even though it did end, most likely from a second click.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "UI",
+   "next": "Disable the button while it saves and treat \"already ended\" as done."
+  },
+  "SN1CTD": {
+   "area": "meet",
+   "summary": "Clicking outside the Same Page form closes it and loses everything typed.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "UI",
+   "next": "Don't close on an outside click, or keep the draft. Same need as feature request 8MN6MB."
+  },
+  "NQQN8K": {
+   "area": "meet",
+   "summary": "The L10 start-time pencil edits the wrong meeting, so a new time doesn't show or the save is refused.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    3,
+    6
+   ],
+   "kind": "UI",
+   "next": "Edit the next scheduled L10, and say clearly when there isn't one."
+  },
+  "9B356C": {
+   "area": "meet",
+   "summary": "Google Calendar meetings stay on the Plate after they end, and a Gmail working-location entry shows up as a meeting.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    3,
+    6
+   ],
+   "kind": "UI",
+   "next": "Drop calendar meetings from the Plate once they end, and skip working-location entries."
+  },
+  "DVT24E": {
+   "area": "meet",
+   "summary": "An L10 moved in Google Calendar doesn't update in the app, and changing it in the app is refused.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    4,
+    12
+   ],
+   "kind": "Flow",
+   "next": "Likely clears once Google sync is fully back (ZMBD9R). Re-test then before building anything."
+  },
+  "FZZQTG": {
+   "area": "plate",
+   "summary": "A to-do with nobody accountable can't be completed by the person who made it, even though it sits on their Plate. Luke hit it again Dec 14.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "Permission",
+   "next": "Let the creator complete a to-do that has nobody accountable, or don't show it on their Plate."
+  },
+  "RNF6DA": {
+   "area": "plate",
+   "summary": "Clear my plate offers Done and Push but never delete, though the banner suggests removing things.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    1,
+    3
+   ],
+   "kind": "UI",
+   "next": "A decision for the meeting. A real delete for to-dos, or a banner that matches what it does."
+  },
+  "JXC1VV": {
+   "area": "people",
+   "summary": "The Add to Organization window shows no organizations at all, so nobody can be added to one. It blocks seating people.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    2,
+    6
+   ],
+   "kind": "Data",
+   "next": "Find why the list is empty (query or permission) and fix it. Melissa is waiting on it."
+  },
+  "G3AV6R": {
+   "area": "people",
+   "summary": "On the Accountability Chart, clicking a person under a manager opens the manager instead.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "UI",
+   "next": "Still broken Dec 15. The first click opens the seat, then the page puts the manager's seat back; the likely cause is in the Dec 15 note."
+  },
+  "CVFWYC": {
+   "area": "whole",
+   "summary": "Full names show across the app where the preferred name should, the ticket board included.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    8,
+    16
+   ],
+   "kind": "UI",
+   "next": "One shared display-name rule, then a sweep of every place a name is shown."
+  },
+  "XD3WCG": {
+   "area": "people",
+   "summary": "Time-off dates showed a day early. The date fix went live Nov 30; people still can't see their own requests until the HR release.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    0,
+    2
+   ],
+   "kind": "UI",
+   "next": "Re-test the date and close it. Seeing your own requests rides with the HR release."
+  },
+  "6BGFBT": {
+   "area": "kb",
+   "summary": "Deleting an article leaves it in the list, with the old folder count, until a refresh.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "UI",
+   "next": "No change since it was reported. Testing it needs a delete, so on staging, or the next time someone deletes an article."
+  },
+  "P9Y442": {
+   "area": "kb",
+   "summary": "Underlined text shows ++ marks around it once the document is saved.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    1,
+    3
+   ],
+   "kind": "UI",
+   "next": "Save underline in a form the viewer shows as underline."
+  },
+  "7WKP4Y": {
+   "area": "kb",
+   "summary": "The \"Was this helpful?\" Yes and No buttons on support articles can't be clicked.",
+   "size": "med",
+   "review": 0.25,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "UI",
+   "next": "Build voting (a record per vote), or hide the buttons for now (under an hour)."
+  },
+  "NTD80M": {
+   "area": "tickets",
+   "summary": "The board shows one sprint at a time, and a sprint's name, goal and dates can't be changed once it is made.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    6,
+    10
+   ],
+   "kind": "UI",
+   "next": "An \"All open sprints\" choice on the board, and an Edit on the sprint page. Pairs with CXT8FY."
+  },
+  "379C5Y": {
+   "area": "tickets",
+   "summary": "A mention or Who it is for doesn't let someone open a support ticket, so we add followers by hand, and a missed one gets \"Ticket not found\".",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "Permission",
+   "next": "Make mentioned people and Who it is for followers on their own, and stop internal-note notices to people who can't read them."
+  },
+  "CWFPSM": {
+   "area": "tickets",
+   "summary": "Ticket files open in a new browser tab instead of a viewer over the page like inspection photos.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "UI",
+   "next": "Reuse the inspection photo viewer on the ticket's Files."
+  },
+  "696PBD": {
+   "area": "tickets",
+   "summary": "A ticket keeps only its current stage, so nobody can see when it moved or who moved it.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    6,
+    12
+   ],
+   "kind": "Data",
+   "next": "Record old stage, new stage, when and who on every move. Ticket reporting (JM8WPD) builds on it."
+  },
+  "JM8WPD": {
+   "area": "tickets",
+   "summary": "No numbers on tickets opened, closed, time in each stage or time to first reply. What to measure still needs designing.",
+   "size": "large",
+   "review": 2,
+   "fix": [
+    16,
+    40
+   ],
+   "kind": "Data",
+   "next": "Design what Tech and Tools needs to see first. Needs 696PBD."
+  },
+  "VTWPSY": {
+   "area": "comms",
+   "summary": "After a convert, the person still gets a \"Your ticket was closed\" notice. The same ask as bug 1MFW7M.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    0,
+    0
+   ],
+   "kind": "Email",
+   "next": "The keeper of the two (it is older). The merge of 1MFW7M into it is drafted on the Ticket Reply Drafts page."
+  },
+  "ED6SCC": {
+   "area": "comms",
+   "summary": "Gary wants in-app notifications plus native ones on desktop, iOS and Android, beside text and email.",
+   "size": "epic",
+   "review": 4,
+   "fix": [
+    40,
+    80
+   ],
+   "kind": "Notifications",
+   "next": "Start with in-app, then browser push, then the phones."
+  },
+  "WYZRS9": {
+   "area": "comms",
+   "summary": "The Inbox thread builds its own message list and composer; Gary ruled to move it onto Nuxt UI's chat components.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    12,
+    24
+   ],
+   "kind": "UI",
+   "next": "Do it together with R23S9S, which reworks how Inbox messages look."
+  },
+  "YPYP8Q": {
+   "area": "meet",
+   "summary": "People want to see who accepted their meeting and L10 invites. Training and Same Page already show it; L10s don't.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    6,
+    12
+   ],
+   "kind": "UI",
+   "next": "Decide where L10 RSVPs should show, then reuse the Same Page invitee list."
+  },
+  "44X9YN": {
+   "area": "meet",
+   "summary": "The Google Calendar settings use unclear words (\"Come in automatically\"); the ask is plainer ones like \"Sync automatically\".",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    0.5,
+    1
+   ],
+   "kind": "UI",
+   "next": "Rename the three choices."
+  },
+  "VC5D6P": {
+   "area": "plate",
+   "summary": "A mocked-up Plate redesign so people with several seats see everything on one screen, with labelled sidebar icons.",
+   "size": "epic",
+   "review": 3,
+   "fix": [
+    40,
+    80
+   ],
+   "kind": "UI",
+   "next": "A duplicate of 1XZQWR, which is older. The merge and this close are drafted on the Ticket Reply Drafts page. Gary's one-piece-or-split question moves with it."
+  },
+  "1XZQWR": {
+   "area": "plate",
+   "summary": "Zach wants every seat's to-dos and rocks on his Plate without switching seats. VC5D6P is the full design of the same ask.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    0,
+    0
+   ],
+   "kind": "UI",
+   "next": "The keeper (it is older). The merge of VC5D6P into it, with the mockup and Gary as assignee, is drafted on the Ticket Reply Drafts page."
+  },
+  "XS250Q": {
+   "area": "plate",
+   "summary": "Three Plate changes Gary ruled in September (an Appointments group, the offered-inspection card, a smaller top card on the phone). None built.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    12,
+    20
+   ],
+   "kind": "UI",
+   "next": "Build with or before the Plate redesign (VC5D6P) so it isn't done twice."
+  },
+  "KPC9Z1": {
+   "area": "plate",
+   "summary": "A note under My notes on the Plate can't be removed, even when it's done.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "UI",
+   "next": "A delete that hides the note and keeps its history."
+  },
+  "9SDB06": {
+   "area": "plate",
+   "summary": "In an L10, a to-do assigned to \"Everyone\" should make one to-do for each attendee.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "Flow",
+   "next": "An Everyone choice in the L10 to-do form that makes one to-do per attendee."
+  },
+  "R4P8RR": {
+   "area": "eos",
+   "summary": "Rocks still don't say which L10 they belong to. Zach reopened his support ticket over it.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "UI",
+   "next": "Show the L10 on each rock, and group or filter by it."
+  },
+  "C4Y9WK": {
+   "area": "eos",
+   "summary": "Sarah W needs the scorecard metrics in her own order; today they sort by person.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    6,
+    12
+   ],
+   "kind": "UI",
+   "next": "Drag to reorder, with the order saved per scorecard."
+  },
+  "XPY1DX": {
+   "area": "eos",
+   "summary": "A scorecard number made of pieces owned by different people, each entering their own, adding up to the master number.",
+   "size": "large",
+   "review": 2,
+   "fix": [
+    16,
+    32
+   ],
+   "kind": "Data",
+   "next": "Sub-metrics with owners under a measurable, and a rolled-up total."
+  },
+  "ZAPR60": {
+   "area": "people",
+   "summary": "Zach's mocked-up Seats page with 3s and 2s, provisions and cost, and one view across every seat a person holds.",
+   "size": "epic",
+   "review": 3,
+   "fix": [
+    40,
+    80
+   ],
+   "kind": "UI",
+   "next": "Walk through Zach's PDF and decide what comes first."
+  },
+  "719W9X": {
+   "area": "people",
+   "summary": "Only service line and department heads should create seats, and heads should be able to edit any seat on their team.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "Permission",
+   "next": "Change who can create and edit seats."
+  },
+  "ZEZ7PJ": {
+   "area": "people",
+   "summary": "After offboarding someone, the page stays on that person instead of going back to the list.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "UI",
+   "next": "Go back to the users list after a successful offboard."
+  },
+  "JZ9FE0": {
+   "area": "leads",
+   "summary": "About 99 checks (roughly $600K) were waiting on homeowner endorsements. The app sends the endorsement link now; the rest of the ask needs checking.",
+   "size": "check",
+   "review": 2,
+   "fix": [
+    8,
+    24
+   ],
+   "kind": "Flow",
+   "next": "Check what is still missing now that the app sends the link, then size what is left. Big money, so high on the list."
+  },
+  "7VAYGJ": {
+   "area": "leads",
+   "summary": "A required Project Manager field on the sales intake so claims knows who to contact at the referring company.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    2,
+    4
+   ],
+   "kind": "UI",
+   "next": "Small once the sales intake is in the app; it waits on that work."
+  },
+  "Q0QP8R": {
+   "area": "leads",
+   "summary": "Many people share one Dropbox login whose codes go to a shared inbox, so anyone can reset it and lock the rest out.",
+   "size": "large",
+   "review": 2,
+   "fix": [
+    12,
+    24
+   ],
+   "kind": "Integration",
+   "next": "Watch that inbox and pass each code to whoever asked for it, or move to separate logins."
+  },
+  "HTMW3T": {
+   "area": "leads",
+   "summary": "Gary ruled to add fabric.js and build photo markup for inspection photos first, then other image places.",
+   "size": "epic",
+   "review": 2,
+   "fix": [
+    40,
+    80
+   ],
+   "kind": "UI",
+   "next": "Start with the inspection wizard's photos."
+  },
+  "7379A9": {
+   "area": "whole",
+   "summary": "The back button at the top left of each page needs a review across the app for places where nesting is wrong.",
+   "size": "med",
+   "review": 4,
+   "fix": [
+    4,
+    12
+   ],
+   "kind": "UI",
+   "next": "Walk every page and list where back goes, then fix the wrong ones."
+  },
+  "G60BIO": {
+   "area": "flow",
+   "summary": "Write down how to recover when mod::authorize freezes. Since Nov 30 a watchdog reloads a frozen module by itself, and the hand steps are in that change.",
+   "size": "check",
+   "review": 0.25,
+   "fix": [
+    0,
+    1
+   ],
+   "kind": "Docs",
+   "next": "Ask Gary whether the watchdog and its written steps finish this, so it can be resolved."
+  },
+  "UYSQG8": {
+   "area": "flow",
+   "summary": "One function still uses meta::tb, so the flow module keeps a temporary meta::* grant. Gary set it to go with the v4 work.",
+   "size": "easy",
+   "review": 0.25,
+   "fix": [
+    1,
+    2
+   ],
+   "kind": "Flow engine",
+   "next": "Waits for v4, per Gary on Nov 30. Nothing is broken by it today."
+  },
+  "VWYU8K": {
+   "area": "whole",
+   "summary": "The file upload block is copied in about seven places, and three upload tabs write files the wrong way.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    6,
+    12
+   ],
+   "kind": "Code cleanup",
+   "next": "One shared uploader, and point every upload at it. Fixes the three broken tabs on the way."
+  },
+  "ZE15OR": {
+   "area": "data",
+   "summary": "People already get a duplicates card (same email, phone or name). Roles and other records have no duplicate finder yet.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    6,
+    12
+   ],
+   "kind": "Data",
+   "next": "Add a duplicate finder for roles next, the other known case."
+  },
+  "C5A5DA": {
+   "area": "data",
+   "summary": "Delete only shows when nothing is connected. A record in use gets no Delete, and nothing shows what refers to it.",
+   "size": "large",
+   "review": 2,
+   "fix": [
+    12,
+    24
+   ],
+   "kind": "Data",
+   "next": "Show what refers to a record and what would be left behind, then allow the delete."
+  },
+  "29M589": {
+   "area": "data",
+   "summary": "The personnel list has checkboxes but no bulk action, so cleanups like the 49 blocked users go one at a time.",
+   "size": "large",
+   "review": 1,
+   "fix": [
+    12,
+    24
+   ],
+   "kind": "Data",
+   "next": "Bulk detach, reassign, flag and merge on a selection."
+  },
+  "I3EZE1": {
+   "area": "data",
+   "summary": "Nobody can flag a record as wrong. The idea is a flag with a note, and a queue each department works for its own data.",
+   "size": "large",
+   "review": 2,
+   "fix": [
+    16,
+    32
+   ],
+   "kind": "Data",
+   "next": "Flags with a note first, then the department queue."
+  }
+ },
+ "epics": [
+  {
+   "name": "Google Calendar sync",
+   "why": "Make the sync run on Google's changes, turn it fully back on, then re-test what depends on it.",
+   "tickets": [
+    "ZMBD9R",
+    "DVT24E",
+    "9B356C",
+    "08JT3T"
+   ]
+  },
+  {
+   "name": "Ticket notices and replies",
+   "why": "What people get from a ticket and how their answers find their way back. One pass over the notice flow fixes most of it.",
+   "tickets": [
+    "R7WE8B",
+    "HYNAR3",
+    "HH3851",
+    "1MFW7M",
+    "R23S9S",
+    "WYZRS9"
+   ]
+  },
+  {
+   "name": "Plate redesign",
+   "why": "Gary's call on VC5D6P decides the shape. The September Plate rulings and the \"everything on one screen\" asks fold into it.",
+   "tickets": [
+    "VC5D6P",
+    "XS250Q",
+    "1XZQWR",
+    "KPC9Z1"
+   ]
+  },
+  {
+   "name": "Seats redesign",
+   "why": "Zach's Seats page and who may create and edit seats.",
+   "tickets": [
+    "ZAPR60",
+    "719W9X"
+   ]
+  },
+  {
+   "name": "Notifications",
+   "why": "In-app first, then device notifications on desktop and phones.",
+   "tickets": [
+    "ED6SCC"
+   ]
+  },
+  {
+   "name": "Ticket reporting",
+   "why": "Stage history first, then the numbers Tech and Tools wants.",
+   "tickets": [
+    "696PBD",
+    "JM8WPD"
+   ]
+  },
+  {
+   "name": "Data cleanup tools",
+   "why": "Find duplicates, delete with a preview, act in bulk and flag records for review.",
+   "tickets": [
+    "ZE15OR",
+    "C5A5DA",
+    "29M589",
+    "I3EZE1"
+   ]
+  },
+  {
+   "name": "Photo markup",
+   "why": "fabric.js in the app and annotation on inspection photos.",
+   "tickets": [
+    "HTMW3T"
+   ]
+  },
+  {
+   "name": "Flow engine reliability",
+   "why": "The authorize freeze root cause and the operator check.",
+   "tickets": [
+    "QEVJMD",
+    "DE6WMC"
+   ]
+  }
+ ],
+ "first_sprint": [
+  "CXT8FY",
+  "NTD80M",
+  "JXC1VV",
+  "FZZQTG",
+  "SN1CTD",
+  "Z5GGZ3",
+  "G3AV6R",
+  "R4P8RR",
+  "6BGFBT",
+  "P9Y442",
+  "44X9YN",
+  "ZEZ7PJ",
+  "CWFPSM"
+ ],
+ "related": [
+  [
+   "1MFW7M",
+   "VTWPSY"
+  ],
+  [
+   "CXT8FY",
+   "NTD80M"
+  ],
+  [
+   "1XZQWR",
+   "VC5D6P"
+  ],
+  [
+   "DVT24E",
+   "ZMBD9R"
+  ],
+  [
+   "ZE15OR",
+   "I3EZE1"
+  ],
+  [
+   "ZE15OR",
+   "29M589"
+  ],
+  [
+   "C5A5DA",
+   "29M589"
+  ]
+ ],
+ "notes": {
+  "first_sprint": "Easy wins plus the two that make sprints work (CXT8FY and NTD80M) and the one blocking seating (JXC1VV).",
+  "sprints": "The app can't edit or delete a sprint yet (NTD80M), and Complete sprint fails every time (CXT8FY). Until CXT8FY ships, open sprints stay on the list. Gary could remove empty test sprints in the database, or we complete them once CXT8FY is fixed."
+ }
+}

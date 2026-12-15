@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advosy Sprint Planning</title>
+<meta name="claude:search" content="A sprint planning board for open bugs, feature requests and stories, grouped by area of the tool in tabs. Each ticket shows its short code as a link with a small copy button, its title, a one-line summary, a rough review and fix estimate, and an indented line of related open tickets. A plan tab sorts everything into easy wins, medium, large and epic-sized work, like a sprint backlog or triage sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#0a8650;--gd:light-dark(#066a3f,#3fbf86);--gt:light-dark(#e4f4ec,#12301f);--bg:light-dark(#ffffff,#111614);--card:light-dark(#f6f8f7,#1a201d);--ink:light-dark(#14201a,#e8eeea);--mut:light-dark(#5a6a62,#9aaaa2);--line:light-dark(#dde5e0,#2a332e);--m:light-dark(#f3ecd9,#352d18);--mi:light-dark(#6b5212,#e2c37a);--l:light-dark(#e9e6f2,#2a2540);--li:light-dark(#463a7a,#b9aef0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--g);color:#fff;padding-block:28px 0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
+header p{margin:0 0 18px;max-width:70ch;opacity:.92}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:20px}
+.figs div{font-size:14px;opacity:.92}.figs b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+nav button{flex:none;font:600 15px Overpass,system-ui,sans-serif;color:#fff;background:transparent;border:0;border-radius:10px 10px 0 0;padding:12px 16px;min-height:44px;cursor:pointer;opacity:.85}
+nav button[aria-selected=true]{background:var(--bg);color:var(--gd);opacity:1}
+nav button:focus-visible,a:focus-visible,.cp:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+nav small{font-weight:400;opacity:.8;margin-left:4px}
+main{padding-block:24px 48px}
+.lede{color:var(--mut);margin:0 0 18px;max-width:75ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.code{font-weight:800;color:var(--gd);text-decoration:none;font-size:15px}
+.code:hover{text-decoration:underline}
+.cp{display:inline-grid;place-items:center;width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer;padding:0;position:relative}
+.cp:hover{background:var(--gt);color:var(--gd)}
+.cp svg{width:14px;height:14px}
+.cp.ok::after{content:"Copied";position:absolute;left:28px;font-size:12px;color:var(--gd);white-space:nowrap}
+h3{font-size:16px;line-height:1.3;margin:4px 0 4px;font-weight:600}
+.sum{margin:0 0 10px;color:var(--ink);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.chips span{border-radius:999px;padding:2px 9px;background:var(--bg);border:1px solid var(--line);color:var(--mut)}
+.chips .s-easy{background:var(--gt);border-color:transparent;color:var(--gd);font-weight:600}
+.chips .s-med{background:var(--m);border-color:transparent;color:var(--mi);font-weight:600}
+.chips .s-large,.chips .s-epic{background:var(--l);border-color:transparent;color:var(--li);font-weight:600}
+.chips .s-check{background:transparent;border:1px dashed var(--gd);color:var(--gd);font-weight:600}
+.chips .hi{color:#b3261e;border-color:#b3261e}
+.next{margin:10px 0 0;font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+.next b{color:var(--ink);font-weight:600}
+h2{font-size:24px;line-height:1.15;margin:28px 0 6px;font-weight:800}
+h2:first-child{margin-top:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.col{border-radius:12px;padding:14px 16px;border:1px solid var(--line)}
+.col h4{margin:0 0 2px;font-size:17px}.col .hrs{font-size:14px;color:var(--mut);margin:0 0 10px}
+.rel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:8px 0 0 14px;font-size:14px}.rel .arrow{color:var(--mut);margin-right:2px}.rel .ri{display:inline-flex;align-items:center}.rel .code{font-size:14px;font-weight:600}
+.ty{font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600;flex:none}.tb{background:light-dark(#fde8e6,#3a1c1a);color:light-dark(#a3261c,#f2a49b)}.ts{background:light-dark(#efe8f7,#2a2140);color:light-dark(#5b3a8f,#c9b3f0)}.tf{background:light-dark(#e6eefc,#18243d);color:light-dark(#1d4fa8,#9dbbf2)}
+.chips .sp{border-color:var(--gd);color:var(--gd)}.chips .s-unsized{border:1px dashed var(--mut)}
+.col.l{border-top:6px solid var(--li)}.col.e{border-top:6px solid var(--g)}.col.m{border-top:6px solid var(--mi)}.col.c{border-top:6px dashed var(--gd)}
+.row{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.row:first-of-type{border-top:0}
+.row .code{flex:none;font-size:14px}.row .ty{margin-top:1px}.row .cp{flex:none;margin-top:-3px}.row .t{flex:1}.row .h{flex:none;color:var(--mut);font-size:13px}
+.epics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.epic{border-left:5px solid var(--li);background:var(--card);border-radius:0 12px 12px 0;padding:12px 16px}
+.epic h4{margin:0 0 4px;font-size:17px}.epic p{margin:0 0 8px;font-size:14px;color:var(--mut)}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.note{font-size:14px;color:var(--mut);margin-top:10px;max-width:80ch}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:var(--gt);color:var(--gd);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <h1>Advosy Sprint Planning</h1>
+  <p>Every open bug, feature request and story on advosy.app/tickets as of <span id="asof"></span>, grouped by the part of the tool it lives in, with a rough estimate so sprints can mix easy wins with bigger work.</p>
+  <div class="figs" id="figs"></div>
+  <nav id="tabs" role="tablist" aria-label="Areas"></nav>
+ </div>
+</header>
+<main class="band"><div class="in" id="view"></div></main>
+<script>
+{
+const DATA=__DATA__;
+const URL='https://advosy.app/tickets/';
+const SIZE={easy:'Easy win',med:'Medium',large:'Large',epic:'Epic',check:'Re-test, decide or merge',unsized:'Not sized yet'};
+const B=DATA.tickets.map(t=>({...t,est:t.est||[0,0,0]}));
+const AREAS=[{id:'plan',name:'Sprint plan'},...DATA.areas.filter(a=>B.some(b=>b.a===a.id)),{id:'sprints',name:'Open sprints'}];
+const REL=DATA.related;
+const EPICS=DATA.epics.map(e=>({...e,codes:e.tickets.filter(c=>B.some(b=>b.c===c))})).filter(e=>e.codes.length);
+const by=c=>B.find(b=>b.c===c);
+const isBug=b=>b.id.startsWith('bug:');const isStory=b=>b.id.startsWith('story:');
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const hr=h=>h===0?'0':h<1?Math.round(h*60)+'m':(Number.isInteger(h)?h:h.toFixed(1))+'h';
+const est=b=>b.size==='unsized'?'No estimate yet':b.est[2]===0?`Review ${hr(b.est[0])} · no build`:`Review ${hr(b.est[0])} · Fix ${b.est[1]===0?'0':hr(b.est[1])}–${hr(b.est[2])}`;
+const tot=list=>{const lo=list.reduce((s,b)=>s+b.est[0]+b.est[1],0),hi=list.reduce((s,b)=>s+b.est[0]+b.est[2],0);return `${Math.round(lo)}–${Math.round(hi)} hours`};
+const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const lk=(c,id)=>`<a class="code" href="${URL}${esc(id)}" target="_blank" rel="noopener">${esc(c)}</a><button class="cp" type="button" data-u="${URL}${esc(id)}" title="Copy link" aria-label="Copy link to ${esc(c)}">${ICON}</button>`;
+const link=b=>lk(b.c,b.id);
+const tag=b=>isStory(b)?'<span class="ty ts">Story</span>':`<span class="ty ${isBug(b)?'tb':'tf'}">${isBug(b)?'Bug':'Feature'}</span>`;
+const related=b=>(REL[b.c]||[]).length?`<div class="rel"><span class="arrow" aria-hidden="true">↳</span>${REL[b.c].map(([c,id])=>`<span class="ri">${lk(c,id)}</span>`).join('')}</div>`:'';
+const card=b=>`<article class="card"><div class="top">${link(b)}${tag(b)}</div><h3>${esc(b.t)}</h3><p class="sum">${esc(b.s)}</p><div class="chips"><span class="s-${b.size}">${SIZE[b.size]}</span><span>${esc(est(b))}</span>${b.k?`<span>${esc(b.k)}</span>`:''}${b.sev?`<span class="${b.sev==='High'||b.sev==='Critical'?'hi':''}">${esc(b.sev)}</span>`:''}<span>${esc(b.st)} · ${esc(b.who)}</span>${b.sprint?`<span class="sp">${esc(b.sprint)}</span>`:''}</div>${b.n?`<p class="next"><b>Next</b> ${esc(b.n)}</p>`:''}${related(b)}</article>`;
+const row=b=>`<div class="row">${link(b)}${tag(b)}<span class="t">${esc(b.t)}</span><span class="h">${b.est[2]?esc(hr(b.est[0]+b.est[2])):''}</span></div>`;
+const sz=k=>B.filter(b=>b.size===k);
+function plan(){
+ const F=DATA.first_sprint.map(by).filter(Boolean);
+ const col=(cls,h,list,txt)=>list.length?`<div class="col ${cls}"><h4>${h}</h4><p class="hrs">${list.length} tickets · ${tot(list)}. ${txt}</p>${list.map(row).join('')}</div>`:'';
+ return `${F.length?`<h2>A first sprint</h2><p class="lede">${esc(DATA.notes.first_sprint||'')} ${F.length} tickets, about ${tot(F)}.</p><div class="cols">${col('e','Suggested first sprint',F,'')}</div>`:''}
+ <h2>Everything by size</h2><p class="lede">Estimates are rough, made from each ticket's notes and the code findings already on it, not a fresh read of the code. Review means confirm it and find the cause; fix means build, test on staging and ship. Hours on the right are the high end.</p>
+ <div class="cols">${col('e','Easy wins',sz('easy'),'Half a day or less each.')}${col('m','Medium',sz('med'),'About one to two days each.')}${col('l','Large',sz('large'),'Several days each.')}${col('c','Re-test, decide or merge first',sz('check'),'Could shrink the list before any sprint.')}${col('c','Not sized yet',sz('unsized'),'New since the last planning pass.')}</div>
+ <h2>Epics</h2><p class="lede">Bigger work that reads best as one piece. Some of these tickets also appear above; the epic is how they'd be built, the size columns are how they'd be scheduled.</p>
+ <div class="epics">${EPICS.map(e=>{const l=e.codes.map(by);return `<div class="epic"><h4>${esc(e.name)}</h4><p>${esc(e.why)} About ${tot(l)}.</p>${l.map(row).join('')}</div>`}).join('')}</div>`;
+}
+function sprints(){
+ const S=DATA.sprints||[];
+ return `<h2>Open sprints</h2><p class="lede">${S.length} sprint${S.length===1?'':'s'} open on production.</p>
+ <div class="wrap"><table class="stack"><thead><tr><th>Sprint</th><th>Dates</th><th>Tickets</th></tr></thead><tbody>${S.map(s=>`<tr><td>${esc(s.name)}${s.goal?`<br><small>${esc(s.goal)}</small>`:''}</td><td>${esc(s.dates)}</td><td>${[s.tickets.map(c=>by(c)?link(by(c)):esc(c)).join(' '),s.closed?`${s.closed} closed`:''].filter(Boolean).join(' · ')||'None'}</td></tr>`).join('')}</tbody></table></div>
+ ${DATA.notes.sprints?`<h2>What we can do</h2><p class="note">${esc(DATA.notes.sprints)}</p>`:''}`;
+}
+function area(id){
+ const a=AREAS.find(x=>x.id===id),list=B.filter(b=>b.a===id).sort((x,y)=>(isStory(x)-isStory(y))||(isBug(y)-isBug(x)));
+ const nb=list.filter(isBug).length,ns=list.filter(isStory).length,nf=list.length-nb-ns;
+ const cnt=[nb&&`${nb} bug${nb>1?'s':''}`,nf&&`${nf} feature request${nf>1?'s':''}`,ns&&`${ns} stor${ns>1?'ies':'y'}`].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1');
+ return `<p class="lede">${esc(a.lede||'')} ${cnt} · ${tot(list)}.</p><div class="grid">${list.map(card).join('')}</div>`;
+}
+const tabs=document.getElementById('tabs'),view=document.getElementById('view');
+document.getElementById('asof').textContent=DATA.asof;
+tabs.innerHTML=AREAS.map(a=>{const n=B.filter(b=>b.a===a.id).length;return `<button type="button" role="tab" id="tab-${a.id}" data-a="${a.id}" aria-selected="false">${esc(a.name)}${n?`<small>${n}</small>`:''}</button>`}).join('');
+function show(id){for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.a===id);view.innerHTML=id==='plan'?plan():id==='sprints'?sprints():area(id);try{sessionStorage.setItem('bugtab',id)}catch(e){}}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.a)});
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}}
+view.addEventListener('click',async e=>{const b=e.target.closest('.cp');if(!b)return;if(await copy(b.dataset.u)){b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200)}});
+const nb=B.filter(isBug).length,ns=B.filter(isStory).length;
+document.getElementById('figs').innerHTML=[[nb,'bugs'],[B.length-nb-ns,'feature requests'],[ns,'stories'],[sz('easy').length,'easy wins'],[EPICS.length,'epics'],[tot(B).replace(' hours',''),'hours, all of it']].map(([v,l])=>`<div><b>${esc(v)}</b>${esc(l)}</div>`).join('');
+let start='plan';try{start=sessionStorage.getItem('bugtab')||'plan'}catch(e){}
+show(AREAS.some(a=>a.id===start)?start:'plan');
+}
+</script>
+</body>
+</html>

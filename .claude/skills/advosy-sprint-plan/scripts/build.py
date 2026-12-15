@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Build the Advosy Sprint Planning page.
+
+Usage:
+  python3 build.py --board <board.json> --plan <plan.json> [--sprints <sprints.json>] --out <index.html>
+
+  board.json    every open ticket, as advosy-ticket-review's board.js writes it (the live facts: title, stage,
+                assignee, severity, sprint, description, notes, linked support tickets)
+  plan.json     our planning record (data/plan.json): area, summary, size, estimate, kind and next step per
+                ticket, plus the areas, epics, the suggested first sprint and hand-made relations
+  sprints.json  optional, the sprints as query.js returns them (see SKILL.md, Reading the sprints)
+
+Live facts always come from board.json; plan.json only adds what a person decided. The script prints what the
+plan is missing (open tickets not sized yet) and what it holds that is no longer open, so the plan can be tidied.
+"""
+import argparse, json, re, sys
+from datetime import datetime, timezone, timedelta
+
+DEV = ('bug', 'feature_request', 'story')
+AZ = timezone(timedelta(hours=-7))          # Arizona, no daylight saving
+
+
+def load(p):
+    with open(p) as f:
+        return json.load(f)
+
+
+def text(t):
+    parts = [t.get(k) or '' for k in ('title', 'description', 'steps', 'expected', 'actual', 'problem', 'solution')]
+    return ' '.join(parts + [n.get('note') or '' for n in t.get('notes') or []])
+
+
+def mentions(txt, code):
+    return re.search(r'(?<![a-z0-9])' + re.escape(code) + r'(?![a-z0-9])', txt, re.I) is not None
+
+
+def day(ms_or_iso):
+    if isinstance(ms_or_iso, (int, float)):
+        d = datetime.fromtimestamp(ms_or_iso / 1000, timezone.utc)
+    else:
+        d = datetime.fromisoformat(ms_or_iso.replace('Z', '+00:00'))
+    d = d.astimezone(AZ)
+    return d.strftime('%a %b ') + str(d.day)
+
+
+def plain(s, n=180):
+    s = re.sub(r'<[^>]+>|\(/people/[^)]+\)', ' ', s or '')
+    s = re.sub(r'\[@([^\]]+)\]', r'\1', s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s if len(s) <= n else s[:n].rsplit(' ', 1)[0] + '…'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--board', required=True)
+    ap.add_argument('--plan', required=True)
+    ap.add_argument('--sprints')
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--asof', help='the date shown in the header, e.g. "Tue Dec 15" (default today, Arizona)')
+    a = ap.parse_args()
+
+    board = [t for t in load(a.board) if not t.get('archived') and t.get('stage') not in ('Done', 'Closed')]
+    by = {t['code']: t for t in board}
+    plan = load(a.plan)
+    pt = plan.get('tickets', {})
+    dev = [t for t in board if t['type'] in DEV]
+
+    # related: linked support tickets, either ticket naming the other, and the plan's hand-made pairs; open only
+    tx = {c: text(t) for c, t in by.items()}
+    rel = {}
+    for t in dev:
+        c = t['code']
+        r = [o for o, ot in by.items() if o != c and (ot['id'] in (t.get('from_support') or []) or mentions(tx[c], o) or mentions(tx[o], c))]
+        rel[c] = r
+    for x, y in plan.get('related', []):
+        for p, q in ((x, y), (y, x)):
+            if p in rel and q in by and q not in rel[p]:
+                rel[p].append(q)
+
+    tickets, unsized = [], []
+    for t in sorted(dev, key=lambda t: t['created']):
+        c, p = t['code'], pt.get(t['code'])
+        if not p:
+            unsized.append(c)
+            p = {'area': 'unsorted', 'summary': plain(t.get('description') or t.get('problem') or t['title']), 'size': 'unsized'}
+        tickets.append({
+            'c': c, 'id': t['id'], 't': t['title'], 'a': p['area'], 's': p.get('summary', ''), 'size': p.get('size', 'unsized'),
+            'est': [p.get('review', 0)] + list(p.get('fix', [0, 0])) if p.get('size') != 'unsized' else None,
+            'k': p.get('kind', ''), 'n': p.get('next', ''), 'sev': t.get('severity') or '', 'st': t['stage'],
+            'who': (t.get('assignee') or 'Unassigned').replace('Gary W Fenn', 'Gary'), 'sprint': t.get('sprint') or '',
+        })
+    areas = list(plan.get('areas', []))
+    if unsized:
+        areas.append({'id': 'unsorted', 'name': 'Not sorted yet', 'lede': 'Open since the last planning pass. Give each an area, a summary and an estimate in plan.json.'})
+
+    sprints = []
+    if a.sprints:
+        raw = load(a.sprints)
+        raw = raw[0] if raw and isinstance(raw[0], list) else raw
+        for s in sorted(raw, key=lambda s: s.get('starts') or ''):
+            codes = [i[-6:].upper() for i in s.get('tickets') or []]
+            sprints.append({'name': s['name'], 'dates': f"{day(s['starts'])} to {day(s['ends'])}" if s.get('starts') and s.get('ends') else '',
+                            'goal': s.get('goal') or '', 'tickets': [c for c in codes if c in by], 'closed': sum(c not in by for c in codes)})
+
+    asof = a.asof or datetime.now(AZ).strftime('%a %b ') + str(datetime.now(AZ).day)
+    data = {'asof': asof, 'tickets': tickets, 'areas': areas, 'epics': plan.get('epics', []),
+            'first_sprint': plan.get('first_sprint', []), 'notes': plan.get('notes', {}), 'sprints': sprints,
+            'related': {c: [[o, by[o]['id']] for o in v] for c, v in rel.items() if v}}
+    tpl = open(__file__.rsplit('/', 1)[0] + '/page.html').read()
+    blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    with open(a.out, 'w') as f:
+        f.write(tpl.replace('__DATA__', blob))
+
+    gone = sorted(c for c in pt if c not in by)
+    print(f'wrote {a.out}: {len(tickets)} open dev tickets ({len(unsized)} not in the plan), {len(sprints)} sprints')
+    if unsized:
+        print('not in plan.json yet (size them): ' + ', '.join(unsized))
+    if gone:
+        print('in plan.json but no longer open (remove them, and from epics/first_sprint): ' + ', '.join(gone))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
