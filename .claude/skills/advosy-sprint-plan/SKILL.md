@@ -67,6 +67,7 @@ After a real run, each tool reloads and checks the result by a database read, an
 | To | Job | Tool |
 |---|---|---|
 | Comment or Internal note on a ticket, with files | `href`, `kind`, `marker`, `files`, `note.html` | `post.js` |
+| Change a ticket's title | `title` (under 46 characters) | `post.js` |
 | Assign, reassign | `assign`: `"me"` or the person's name as the picker shows it | `post.js` |
 | Change the stage, Resolve, Close without doing it | `stage` (`change` + `to`, or `resolve`/`close` + `text`) | `post.js` |
 | Put a ticket in a sprint, move it, take it out | `sprint`: exact name, or `null` | `post.js` |
@@ -75,19 +76,42 @@ After a real run, each tool reloads and checks the result by a database read, an
 | Make a sprint | `{"op": "sprint-create", name, goal, starts, ends}` (days, yyyy-mm-dd) | `sprint.js` |
 | Make an epic | `{"op": "epic-create", title, description}` | `sprint.js` |
 | Complete a sprint (start the next) | `{"op": "sprint-complete", sprint}` | `sprint.js` |
-| File a new bug or feature request (a split) | an entry in a tickets file | `report.js`, then a `post.js` job |
+| File a new bug or feature request (a split) | `{"op": "report", entry, then}`, with `note.html` for its first note | `report.js`, then a `post.js` job |
 
 - A job with no note sets `"no_note": true`. Every job has a `why` (what it is and why now), shown on its card.
 - `people.js "<Full Name>"` prints the mention link for a note and whether the app will tell that person.
 - `prep.js $SP/sp $SP/plan-jobs <CODE>` saves a ticket's whole record and its files, for a merge or a split.
-- Not possible in the app today: editing or deleting a sprint (NTD80M), editing a ticket's title. Complete sprint
+- Not possible in the app today: editing or deleting a sprint (NTD80M), or setting a ticket's points. Complete sprint
   fails until the "Start next sprint" flow is fixed (CXT8FY). Ask the developers, never the database.
+
+## Sprint check-in
+
+`python3 scripts/checkin.py --dir $SP/sp --plan data/plan.json` (after tickets.js) says where each running sprint
+stands: the day of the sprint, how many tickets are finished, the hours left by our estimates, each ticket by stage
+with its owner, what needs a look (no note or move for 3 working days, a Critical or High bug quiet for 2, nobody
+assigned, not started past the halfway point) and what each person still holds. `--sprint "<name>"` picks one,
+`--asof yyyy-mm-dd` reports as of another day. Run it before each team meeting and at the sprint's halfway point;
+it changes nothing. Anything in Needs a look becomes a drafted Internal note to the owner, never a nudge sent
+without approval.
+
+## Points
+
+The app stores and totals points per sprint, but nothing sets them yet (the "Set points on dev tickets" feature
+request). The scale, for planning now and for that feature:
+
+- 1, a small clear change with nothing unknown, a few hours. 2, small with a little to check, about a day.
+- 3, a normal piece of work, one to two days. 5, bigger or touching several parts of the app, several days.
+- 8, large or with real unknowns, about a week; look for a split. 13, too big for one sprint; split it first.
+- Bugs get points like anything else; a spike gets the points of the time given; a re-check gets a 1.
+- The team points a ticket at planning, before it enters a sprint; the developer doing it has the last word.
+  Points don't change once the sprint starts. After three sprints the average finished per sprint is our pace.
+- Our sizes map across: easy is 1 or 2, med is 3, large is 5 or 8, epic is 13 and gets split.
 
 ## Approval
 
 Nothing changes on advosy.app until the reviewer accepts it. All drafts go on one standing page, **Sprint Planning
-Drafts**, republished in place for every batch (find it by title with `list_artifacts`; create it only the first
-time, private, with capabilities `{"db": {}}`).
+Drafts** (slug f13c95c3-eb96-4ec6-9c3f-fdc7ca569f30), republished in place for every batch (`publish_files`, slug and
+live `base_version`, mode replace). It declares `{"db": {}}`; never make a second one.
 
 1. `python3 scripts/build-review.py $SP/plan-jobs $SP/drafts.html <FOLDER> ... --board $SP/sp` builds it and prints
    the answers collection for this build.
@@ -96,7 +120,8 @@ time, private, with capabilities `{"db": {}}`).
    `python3 scripts/answers.py $SP/plan-jobs <answers file> <FOLDER> ...`. Only the folders it lists under accept are
    run. A comment that asks for a change on an Accept is done as asked. A draft changed after it was marked shows as
    changed and is shown again, never run.
-4. Run each accepted job (`post.js` or `sprint.js`), one at a time, and report what each did.
+4. Run each accepted job (`post.js`, `sprint.js` or `report.js`), one at a time, in page order (a sprint is made
+   before tickets go into it), and report what each did.
 
 ## Who can open a ticket
 

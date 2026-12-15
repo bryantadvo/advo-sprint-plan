@@ -4,7 +4,8 @@
 //   (a job with "no_note": true, such as a <CODE>-move stage-only job, needs no flag)
 // The note is note.html in the job's folder (or noteHtml in the job). Exits 1 on any failure, including a verify that
 // does not match.
-// job = { href: "/tickets/bug:<id>", marker: "<exact sentence from the note, unique to this ticket>", files: ["/abs/a.png"],
+// job = { href: "/tickets/bug:<id>", title: "<new title>" (optional: renames the ticket through its Edit form),
+//         marker: "<exact sentence from the note, unique to this ticket>", files: ["/abs/a.png"],
 //         assign: "me" (the logged-in reviewer) | "<person name as shown in picker>" | null,
 //         link: "<exact title of the bug / feature request / story>" (support tickets only),
 //         stage: { action: "resolve" | "close" | "change" | null, text: "<one line>" (resolve/close only), to: "<stage name>" (change only) },
@@ -27,7 +28,7 @@
 // before posting each is checked against the person record and against who the app will tell for this kind, and after
 // posting the stored note must hold every one as [@Full Name](/people/<key>). The writer (the reviewer) is never told.
 // The ONLY way tickets change: through the web app's own screens, as the logged-in reviewer. One ticket per run.
-// Steps, in order: followers, note, files, assign, link, stage, then reload and verify. Every step is skipped if already done,
+// Steps, in order: followers, title, note, files, assign, link, stage, then reload and verify. Every step is skipped if already done,
 // so a rerun after a failure picks up where it stopped.
 const { BASE, SITE } = require('./site.js');
 const { openTab } = require('./tab.js');
@@ -53,6 +54,7 @@ const { runInPage } = require('./query.js');
   const log = [];
   const act = () => page.getByRole('region', { name: 'Activity' });   // the ticket's notes and the composer
   const filesRegion = page.getByRole('region', { name: 'Files' });
+  const titleNow = async () => (await page.locator('[data-test=ticket-title]').first().innerText()).trim();
   const stageText = async () => (await page.locator('[data-test=ticket-stage]').first().innerText()).trim();
   const assignedNow = async () => (await page.locator('dl').first().innerText()).split('\n')[1];   // first details list: "Assignee" then the name
   const me = async () => (await runInPage(page, 'RETURN $auth.person.name.full'))[0];
@@ -142,6 +144,7 @@ const { runInPage } = require('./query.js');
       ...Object.fromEntries(await Promise.all(PLAN.map(async k => { const now = (await planNow())[k] || null; return [k, now === job[k] ? 'already ' + (now || 'in none') : (now || 'none') + ' -> ' + (job[k] || 'none') + (offered[k] ? ' (' + offered[k] + ')' : '')]; }))),
       note: !job.noteHtml ? 'none (--no-note)' : a.includes(job.marker) ? 'already there (would skip)' : 'would post', kind: KIND, mentions: mentions.map(m => m.label),
       files: (job.files || []).map(f => (have.includes(path.basename(f)) ? 'skip ' : 'upload ') + path.basename(f)),
+      title: job.title ? ((await titleNow()) === job.title.trim() ? 'already' : JSON.stringify(await titleNow()) + ' -> ' + JSON.stringify(job.title.trim())) : 'unchanged',
       assign: job.assign || 'unchanged', link: job.link || 'none', stageAction: (via ? 'In progress' + (via === 'via' ? ', then ' : '') : '') + (job.stage?.action ? job.stage.action + (job.stage.to ? ' to ' + job.stage.to : '') : via ? '' : 'none') }));
     await done(); process.exit(0);
   }
@@ -149,6 +152,26 @@ const { runInPage } = require('./query.js');
   // 1. followers first, so the notice the note sends opens for them (each skipped if they can already open it)
   step = 'followers';
   if (wantFollow.length) log.push(...await follow.addFollowers(page, ticketId, wantFollow, followOpts));
+
+  // 1a. title: the ticket's Edit (action bar), its Title box, Save. Any ticket kind; lint keeps it under 46 characters.
+  step = 'title';
+  if (job.title) {
+    if (await titleNow() === job.title.trim()) log.push('title: already "' + job.title.trim() + '"');
+    else {
+      // the first Edit that opens a form with a Title box and Save (the description section has an Edit of its own)
+      const edits = page.getByRole('button', { name: 'Edit', exact: true });
+      let box = null;
+      for (let i = 0; i < await edits.count() && !box; i++) {
+        await edits.nth(i).click(); await page.waitForTimeout(2000);
+        const f = page.locator('form').filter({ has: page.getByRole('button', { name: 'Save', exact: true }) }).filter({ has: page.getByLabel('Title', { exact: true }) });
+        if (await f.count()) box = f.last();
+      }
+      if (!box) throw new Error('no Edit form with a Title box (the login may not be offered Edit on this ticket)');
+      await box.getByLabel('Title', { exact: true }).fill(job.title.trim());
+      await box.getByRole('button', { name: 'Save', exact: true }).click(); await page.waitForTimeout(3500);
+      log.push('title: "' + job.title.trim() + '"');
+    }
+  }
 
   // 1b. note (skipped when the marker is already on the ticket, e.g. on a rerun)
   step = 'note';
@@ -316,6 +339,11 @@ const { runInPage } = require('./query.js');
   if (job.stage?.action === 'change' && state.stage !== job.stage.to) throw new Error('stage is ' + state.stage + ' after posting, wanted ' + job.stage.to);
   if (['resolve', 'close'].includes(job.stage?.action) && !FINISHED.test(state.stage)) throw new Error('stage is ' + state.stage + ' after posting, wanted it resolved/closed');
   if (job.assign && state.assigned !== (job.assign === 'me' ? await me() : job.assign)) throw new Error('assigned to ' + state.assigned + ' after posting');
+  if (job.title) {
+    const [[stored]] = await runInPage(page, `SELECT VALUE title FROM ${ticketId}`);
+    if ((stored || '').trim() !== job.title.trim()) throw new Error('title is "' + stored + '" after posting, wanted "' + job.title.trim() + '"');
+    state.title = stored;
+  }
   if (PLAN.length) {
     step = 'verify plan';
     const p = await planNow();

@@ -124,6 +124,17 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
             elif j['op'] == 'epic-create':
                 head, body = 'Make an epic', (f"<p>Make the epic <b>{e('title')}</b>. The app files it in Triage, reported by you.</p>"
                                               + (f"<p>{e('description')}</p>" if j.get('description') else ''))
+            elif j['op'] == 'report':
+                en = j.get('entry') or {}
+                ee = lambda k: html.escape(str(en.get(k) or ''))
+                fr = en.get('type') == 'Feature request'
+                head = 'File a new ' + ('feature request' if fr else 'bug')
+                fields = ([('Title', 'title'), ('Description', 'description'), ('Problem', 'problem'), ('Proposed solution', 'solution')] if fr
+                          else [('Title', 'title'), ('Description', 'description'), ('Severity', 'severity'), ('Steps to reproduce', 'steps'), ('Expected', 'expected'), ('Actual', 'actual')])
+                body = ''.join(f"<p><em>{lab}</em><br>{ee(k)}</p>" for lab, k in fields if en.get(k))
+                th = j.get('then') or {}
+                if os.path.exists(np):
+                    body += f"<p><em>Then this {html.escape(th.get('kind') or 'Internal note')} goes on the new ticket" + (f", and it moves to {html.escape(th['stage']['to'])}" if (th.get('stage') or {}).get('to') else '') + ":</em></p>" + open(np).read()
             else:
                 head, body = 'Complete a sprint', (f"<p>Complete <b>{e('sprint')}</b>. The app makes the next sprint, the same length, starting the day after "
                                                    "it ends, and moves its unfinished tickets onto it. Finished tickets stay with it.</p>")
@@ -165,6 +176,7 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
                  + (pill('as', 'Assign: ' + ('you' if a_ == 'me' else html.escape(str(a_)))) if a_ else pill('mut', 'Assign: no change'))
                  + (pill(scls, 'Stage: ' + sword) if sword else pill('mut', 'Stage: no change'))
                  + (pill('fl', f"{len(j['files'])} file{'s' if len(j['files']) != 1 else ''}") if j.get('files') else '')
+                 + (pill('as', 'New title: ' + html.escape(j['title'])) if j.get('title') else '')
                  + ''.join(pill('as', f"{k.title()}: " + (html.escape(str(j[k])) if j[k] else 'take it out')) for k in ('sprint', 'epic') if k in j)
                  + (pill('as', 'Followers: ' + html.escape(', '.join(j['followers']))) if j.get('followers') else ''))
         # screenshots are embedded so the page works on its own

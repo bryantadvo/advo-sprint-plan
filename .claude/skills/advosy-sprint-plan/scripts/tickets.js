@@ -1,7 +1,8 @@
 // Usage: node tickets.js <out dir>
 // Reads everything sprint planning needs in one database read (query.js, read only) and writes three files:
 //   <out dir>/tickets.json  every open ticket: the dev tickets (bug, feature request, story, spike) in full, and the
-//                           open support tickets in short (for the related lines and the support links)
+//                           open support tickets in short (for the related lines and the support links); plus the
+//                           finished dev tickets a sprint holds (open: false), for checkin.py
 //   <out dir>/sprints.json  every sprint: name, goal, starts, ends, its tickets, and whether it has ended
 //   <out dir>/epics.json    every epic: title, description, archived, its tickets
 // Open means not archived and not in Done or Closed. Then prints a short summary: open dev tickets by type, how many
@@ -44,7 +45,9 @@ const code = id => String(id).slice(-6).toUpperCase();
   const [me, dev, support, sprints, epics] = await run(SQL);
   fs.mkdirSync(out, { recursive: true });
   const now = Date.now();
-  const tickets = [...dev.filter(open), ...support.filter(open)].map(t => ({ code: code(t.id), ...t }));
+  // finished dev tickets stay in when a sprint holds them, so checkin.py can count them (build.py skips them)
+  const inASprint = new Set(sprints.flatMap(s => s.tickets || []));
+  const tickets = [...dev.filter(t => open(t) || inASprint.has(t.id)), ...support.filter(open)].map(t => ({ code: code(t.id), open: open(t), ...t }));
   for (const t of tickets) {
     // a field the record does not have comes back missing (or as "NONE" when cast to a string): always null here
     for (const k of ['sprint_id', 'sprint', 'epic_id', 'epic', 'assignee', 'severity']) if (t[k] === 'NONE' || t[k] == null) t[k] = null;
@@ -57,14 +60,14 @@ const code = id => String(id).slice(-6).toUpperCase();
   fs.writeFileSync(path.join(out, 'sprints.json'), JSON.stringify(S, null, 1));
   fs.writeFileSync(path.join(out, 'epics.json'), JSON.stringify(E, null, 1));
 
-  const openDev = tickets.filter(t => t.type !== 'support');
+  const openDev = tickets.filter(t => t.type !== 'support' && t.open);
   const byType = openDev.reduce((m, t) => (m[t.type] = (m[t.type] || 0) + 1, m), {});
   // a sprint still counts while it has not ended (running or coming)
   const live = S.filter(s => !s.ended);
   const liveIds = new Set(live.map(s => s.id));
   const noSprint = openDev.filter(t => !t.sprint_id || !liveIds.has(t.sprint_id));
   console.log(`logged in as ${me}`);
-  console.log(`open dev tickets: ${openDev.length} (${Object.entries(byType).map(([k, v]) => v + ' ' + k).join(', ')}); open support: ${tickets.length - openDev.length}`);
+  console.log(`open dev tickets: ${openDev.length} (${Object.entries(byType).map(([k, v]) => v + ' ' + k).join(', ')}); open support: ${tickets.filter(t => t.type === 'support').length}`);
   console.log(`in no running or coming sprint: ${noSprint.length}`);
   for (const s of live) {
     const openIn = s.codes.filter(c => openDev.some(t => t.code === c));

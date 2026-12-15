@@ -1,4 +1,5 @@
-// Usage: node report.js <tickets.json> <index> [--dry]   Files ONE bug or feature request through the app's Report
+// Usage: node report.js <tickets.json> <index> [--dry]  or  node report.js <job.json with op report> [--dry]
+//   Files ONE bug or feature request through the app's Report
 // dialog and prints its link. Then add the details note with post.js (a job for the new link): unassigned, moved to
 // Backlog, mentioning nobody (SKILL.md, Filing new tickets for the developer).
 // An entry is a bug unless it says "type": "Feature request": then { title, description, problem, solution } fill
@@ -8,8 +9,10 @@ const { BASE, SITE } = require('./site.js');
 const { openTab } = require('./tab.js');
 const fs = require('fs');
 const all = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+// A drafts-page job ({"op": "report", "entry": {...}}, Approval in SKILL.md) is one entry: no index needed.
+const entry = all.op === 'report' ? all.entry : all[Number(process.argv[3])];
 // defaults for fields the entry leaves out
-const t = { severity: 'Medium', steps: '', expected: '', actual: '', problem: '', solution: '', ...all[Number(process.argv[3])] };
+const t = { severity: 'Medium', steps: '', expected: '', actual: '', problem: '', solution: '', ...entry };
 const FR = t.type === 'Feature request', DRY = process.argv.includes('--dry'), TABLE = FR ? 'feature_request' : 'bug';
 const { lintJob } = require('./lint.js');
 const { runInPage } = require('./query.js');
