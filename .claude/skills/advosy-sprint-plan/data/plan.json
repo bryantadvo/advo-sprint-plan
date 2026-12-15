@@ -178,18 +178,6 @@
    "kind": "Email",
    "next": "Turn mentions into plain names in texts and emails. Best done with HYNAR3."
   },
-  "1MFW7M": {
-   "area": "comms",
-   "summary": "When we convert a ticket to a bug or feature request, the person gets an email saying their ticket was closed.",
-   "size": "easy",
-   "review": 0.25,
-   "fix": [
-    2,
-    4
-   ],
-   "kind": "Email",
-   "next": "A duplicate of VTWPSY, which is older. The merge into VTWPSY and this close are drafted on the Ticket Reply Drafts page."
-  },
   "R23S9S": {
    "area": "comms",
    "summary": "In an Inbox conversation, emails, texts and app messages look the same, and incoming emails lose their formatting.",
@@ -432,15 +420,15 @@
   },
   "VTWPSY": {
    "area": "comms",
-   "summary": "After a convert, the person still gets a \"Your ticket was closed\" notice. The same ask as bug 1MFW7M.",
-   "size": "check",
+   "summary": "When we convert a ticket to a bug or feature request, the person gets a \"Your ticket was closed\" email. Bug 1MFW7M was merged in Dec 15.",
+   "size": "easy",
    "review": 0.25,
    "fix": [
-    0,
-    0
+    2,
+    4
    ],
    "kind": "Email",
-   "next": "The keeper of the two (it is older). The merge of 1MFW7M into it is drafted on the Ticket Reply Drafts page."
+   "next": "Send a \"converted, still being worked on\" notice instead of the closed one. The text lives in a database manifest, so the fix is a new manifest."
   },
   "ED6SCC": {
    "area": "comms",
@@ -500,7 +488,7 @@
     80
    ],
    "kind": "UI",
-   "next": "A duplicate of 1XZQWR, which is older. The merge and this close are drafted on the Ticket Reply Drafts page. Gary's one-piece-or-split question moves with it."
+   "next": "Held with 1XZQWR until Zach answers. Gary's one-piece-or-split question still stands."
   },
   "1XZQWR": {
    "area": "plate",
@@ -512,7 +500,7 @@
     0
    ],
    "kind": "UI",
-   "next": "The keeper (it is older). The merge of VC5D6P into it, with the mockup and Gary as assignee, is drafted on the Ticket Reply Drafts page."
+   "next": "Held. Waiting on Zach's yes or no to combining it with VC5D6P. The merge, the close and the Comment to Zach are drafted and held."
   },
   "XS250Q": {
    "area": "plate",
@@ -785,7 +773,7 @@
     "R7WE8B",
     "HYNAR3",
     "HH3851",
-    "1MFW7M",
+    "VTWPSY",
     "R23S9S",
     "WYZRS9"
    ]
@@ -865,10 +853,6 @@
   "CWFPSM"
  ],
  "related": [
-  [
-   "1MFW7M",
-   "VTWPSY"
-  ],
   [
    "CXT8FY",
    "NTD80M"
