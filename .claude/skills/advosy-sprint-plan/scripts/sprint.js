@@ -4,7 +4,9 @@
 // is a post.js job on that ticket: "sprint" / "epic".) --dry opens the form, fills it, prints it and cancels.
 //   { "op": "sprint-create", "name": "Sprint 1", "goal": "<optional>", "starts": "2027-01-04", "ends": "2027-01-15" }
 //       /tickets, Backlog's "Create sprint" (New sprint form). The app sets 9 AM on the first day and 2 PM on the last,
-//       Arizona time. Refused when a sprint already has this name (the Sprint menus pick by name).
+//       Arizona time. Refused when a sprint already has this name (the Sprint menus pick by name), when it starts or
+//       ends on a weekend, and when a company holiday falls inside it (data/holidays.json, from the handbook's Holiday
+//       Policy), unless the job says "holidays_ok": "<why, as the reviewer said it>".
 //   { "op": "epic-create", "title": "<what this body of work delivers>", "description": "<optional>" }
 //       /tickets, the Epics rail's New epic. The app files it in Triage, reported by the reviewer. Refused when an epic
 //       already has this title.
@@ -35,6 +37,13 @@ const ARCHIVED = "array::len(<-_term_<-taxonomy[WHERE name = 'Archived' AND pare
     if (!(job.name || '').trim()) throw new Error('name is required');
     if (!DAY.test(job.starts || '') || !DAY.test(job.ends || '')) throw new Error('starts and ends are days, yyyy-mm-dd');
     if (job.ends <= job.starts) throw new Error('a sprint must end after it starts');
+    const wd = d => new Date(d + 'T12:00:00Z').getUTCDay();
+    if ([0, 6].includes(wd(job.starts)) || [0, 6].includes(wd(job.ends))) throw new Error('a sprint starts and ends on a weekday');
+    const H = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'data', 'holidays.json'), 'utf8')).days;
+    const lastKnown = Object.keys(H).sort().pop();
+    if (job.ends > lastKnown) throw new Error(`data/holidays.json only runs to ${lastKnown}: run python3 scripts/holidays.py for later years`);
+    const inside = Object.entries(H).filter(([d]) => d >= job.starts && d <= job.ends);
+    if (inside.length && !job.holidays_ok) throw new Error('company holiday inside the sprint: ' + inside.map(([d, n]) => `${n} ${d}`).join(', ') + '. Pick other dates, or add "holidays_ok" with the reviewer\'s reason');
   } else if (job.op === 'epic-create') {
     if (!(job.title || '').trim()) throw new Error('title is required');
   } else if (job.op === 'sprint-complete') {

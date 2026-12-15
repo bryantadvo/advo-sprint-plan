@@ -141,7 +141,9 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
             f_ = html.escape(c)
             why = f"<div class=why>{e('why')}</div>" if j.get('why') else ''
             if not j.get('why'): nowhy.append(c)
-            parts.append(f"<div class=c id='c-{f_}' data-folder='{f_}' data-hash='{draftHash(d, c)}'><div class=k><span class='p as'>{head}</span></div>"
+            rd = "<span class='p rd'>Redrafted</span>" if j.get('redraft') else ''
+            if j.get('redraft'): why = f"<div class=asked>You asked: {e('redraft')}</div>" + why
+            parts.append(f"<div class=c id='c-{f_}' data-folder='{f_}' data-hash='{draftHash(d, c)}'><div class=k>{rd}<span class='p as'>{head}</span></div>"
                          f"{why}<div class=n id='n-{f_}'>{body}</div>{answer_box(f_)}</div>")
             continue
         # A Resolve or Close always saves its reason on the ticket as a note, so a job with no note.html still writes

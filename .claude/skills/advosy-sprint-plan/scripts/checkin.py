@@ -28,12 +28,19 @@ def when(iso):
     return datetime.fromisoformat(str(iso).replace('Z', '+00:00')).astimezone(AZ)
 
 
+# company holidays (data/holidays.json, from the handbook's Holiday Policy) are not working days
+try:
+    HOLIDAYS = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'holidays.json')))['days'])
+except (OSError, ValueError, KeyError):
+    HOLIDAYS = set()
+
+
 def workdays(a, b):
-    """Working days (Mon to Fri) after day a, up to and including day b."""
+    """Working days (Mon to Fri, not a company holiday) after day a, up to and including day b."""
     n, d = 0, a
     while d < b:
         d += timedelta(days=1)
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d.isoformat() not in HOLIDAYS:
             n += 1
     return n
 
@@ -89,7 +96,7 @@ def main():
             est = f", about {p['fix'][0]}-{p['fix'][1]} h" if p and p.get('fix') and t.get('stage') not in FINISHED else ''
             return f"  {t['code']} {KIND.get(t['type'], t['type'])}, {t['title']} ({who}{est}){extra}"
 
-        out = [f"{s['name']}, {say_day(start)} to {say_day(end)}. Day {day_n} of {total_days} working days."]
+        out = [f"{s['name']}, {say_day(start)} to {say_day(end)}. Day {day_n} of {total_days} working days (company holidays left out)."]
         if s.get('goal'):
             out.append(f"The goal is {s['goal'].rstrip('.')}.")
         hrs = [plan[t['code']]['fix'] for t in rows if t.get('stage') not in FINISHED and plan.get(t['code'], {}).get('fix')]

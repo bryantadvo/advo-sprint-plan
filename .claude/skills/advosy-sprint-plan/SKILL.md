@@ -84,6 +84,24 @@ After a real run, each tool reloads and checks the result by a database read, an
 - Not possible in the app today: editing or deleting a sprint (NTD80M), or setting a ticket's points. Complete sprint
   fails until the "Start next sprint" flow is fixed (CXT8FY). Ask the developers, never the database.
 
+## Sprint dates
+
+A sprint runs only while we are in the office (the reviewer's ruling, Dec 15, after a first draft ran over
+Christmas).
+
+- **Company holidays.** The handbook's 7.3 Holiday Policy (https://advosy.app/kb/handbook/holiday-policy) names New
+  Year's Day, Presidents' Day, Memorial Day, Independence Day, Labor Day, Veterans Day, Thanksgiving and the Friday
+  after, Christmas Eve (half day) and Christmas Day; a weekend holiday moves to the nearest weekday.
+  `scripts/holidays.py` turns that into `data/holidays.json`. When the policy page changes, change the script to
+  match and run it again; run it each December for the year after next.
+- **sprint.js refuses** a sprint that starts or ends on a weekend, or holds a company holiday, unless the job says
+  `"holidays_ok"` with the reviewer's reason. Pick the dates around the holidays instead: two full weeks, Monday to
+  Friday.
+- **Time off.** The 7.1 Vacation Policy (https://advosy.app/kb/handbook/vacation-policy) asks for PTO a week ahead
+  (3 days at the least). At planning, ask who has approved time off inside the sprint's dates and plan less work for
+  them; the app has no time-off records to read yet.
+- checkin.py leaves company holidays out of its working-day counts.
+
 ## Sprint check-in
 
 `python3 scripts/checkin.py --dir $SP/sp --plan data/plan.json` (after tickets.js) says where each running sprint
