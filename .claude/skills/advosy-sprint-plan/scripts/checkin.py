@@ -16,6 +16,15 @@ What it says, per sprint:
     tickets nobody has picked up once half the sprint is gone. The team grabs its own work (assigns itself and moves
     the ticket to In progress); the check-in never assigns anyone and never suggests who should.
   - what each person holds that is still open
+  - who is off during the sprint (team.json from tickets.js: the app's time-off records, approved or waiting)
+  - finished tickets whose support ticket is still open, so its requester hears back (the ticket review skill drafts
+    that reply)
+  - any sprint that has ended with tickets still open: they go back to the Backlog and out of the sprint, to be
+    reviewed and planned again (the reviewer, Dec 16)
+In review means the work is done and waits for someone to test it (the reviewer or anyone) before it is closed; a
+developer who has checked it themselves resolves it instead (the reviewer, Dec 16). An unassigned ticket shows who
+will likely take it when the plan or the ticket says so, as a note for the Tuesday and Thursday meetings, never an
+assignment. The header names the next of those meetings, skipping company holidays.
 """
 import argparse, json, os
 from datetime import datetime, timedelta, timezone, date
@@ -64,7 +73,23 @@ def main():
     tickets = {t['id']: t for t in json.load(open(os.path.join(a.dir, 'tickets.json')))}
     sprints = json.load(open(os.path.join(a.dir, 'sprints.json')))
     plan = json.load(open(a.plan)).get('tickets', {}) if a.plan else {}
+    tp = os.path.join(a.dir, 'team.json')
+    team = json.load(open(tp)) if os.path.exists(tp) else {'me': '', 'team': []}
+    others = {m['name'] for m in team['team']} - {team.get('me')}
     today = date.fromisoformat(a.asof) if a.asof else datetime.now(AZ).date()
+
+    meet = today
+    while not (meet.weekday() in (1, 3) and meet.isoformat() not in HOLIDAYS):   # Tuesday and Thursday
+        meet += timedelta(days=1)
+    print(f"For the team meeting on {say_day(meet)}{' (today)' if meet == today else ''}.\n")
+
+    # Tickets left open in a sprint that has ended: back to the Backlog for review (drafted, see SKILL.md)
+    for s in sprints:
+        if s.get('ends') and when(s['ends']).date() < today:
+            left = [tickets[i] for i in s.get('tickets') or [] if i in tickets and tickets[i].get('stage') not in FINISHED]
+            if left:
+                print(f"{s['name']} ended {say_day(when(s['ends']).date())} with {len(left)} ticket(s) still open. They go back to the "
+                      f"Backlog and out of the sprint, to be reviewed and planned again: {', '.join(t['code'] for t in left)}.\n")
 
     if a.sprint:
         pick = [s for s in sprints if s['name'] == a.sprint]
@@ -73,7 +98,8 @@ def main():
     else:
         pick = [s for s in sprints if s.get('starts') and s.get('ends') and when(s['starts']).date() <= today <= when(s['ends']).date()]
         if not pick:
-            raise SystemExit('no sprint is running today; name one with --sprint')
+            print('No sprint is running today; name one with --sprint.')
+            return
 
     for s in pick:
         start, end = when(s['starts']).date(), when(s['ends']).date()
@@ -92,8 +118,17 @@ def main():
             moves += [when(n['at']).date() for n in t.get('notes') or [] if n.get('at')]
             return max(moves + [start - timedelta(days=1)])
 
+        def likely(t):
+            if t.get('assignee'):
+                return ''
+            lk = (plan.get(t['code']) or {}).get('likely')
+            if lk:
+                return f", likely {first(lk if isinstance(lk, str) else lk.get('who'))}"
+            wrote = [n['by'] for n in reversed(t.get('notes') or []) if n.get('by') in others]
+            return f", likely {first(wrote[0])}, who has looked into it" if wrote else ''
+
         def line(t, extra=''):
-            who = first(t.get('assignee'))
+            who = first(t.get('assignee')) + likely(t)
             p = plan.get(t['code'])
             est = f", about {p['fix'][0]}-{p['fix'][1]} h" if p and p.get('fix') and t.get('stage') not in FINISHED else ''
             return f"  {t['code']} {KIND.get(t['type'], t['type'])}, {t['title']} ({who}{est}){extra}"
@@ -106,12 +141,12 @@ def main():
         out.append(f"{len(done)} of {len(rows)} tickets finished.{left}")
         up = [t for t in todo if not t.get('assignee')]
         todo = [t for t in todo if t.get('assignee')]
-        for head, group in (('Finished', done), ('In review, waiting for a check', review), ('In progress', work), ('Taken, not started', todo), ('Up for grabs, nobody on it yet', up)):
+        for head, group in (('Finished', done), ('In review, waiting for someone to test it', review), ('In progress', work), ('Taken, not started', todo), ('Up for grabs, nobody on it yet', up)):
             if group:
                 out.append(f"\n{head} ({len(group)})")
                 for t in group:
                     quiet = workdays(last_move(t), today)
-                    out.append(line(t, f", {quiet} working days since its last note or move" if head in ('In review, waiting for a check', 'In progress', 'Taken, not started') and quiet >= 2 else ''))
+                    out.append(line(t, f", {quiet} working days since its last note or move" if head in ('In review, waiting for someone to test it', 'In progress', 'Taken, not started') and quiet >= 2 else ''))
 
         flags = []
         for t in review + work:
@@ -127,6 +162,16 @@ def main():
             # A ticket someone took but never started is worth a word.
             if t.get('assignee') and t.get('stage') in ('Backlog', 'Triage') and workdays(max(last_move(t), start - timedelta(days=1)), today) >= 2:
                 flags.append(f"  {t['code']} is {first(t.get('assignee'))}'s but still in {t['stage']}. Is it started? It moves to In progress when work begins.")
+        for t in review:
+            q = workdays(last_move(t), today)
+            if 2 <= q < 3:
+                flags.append(f"  {t['code']} has waited {q} working days for someone to test it. Anyone can check it and close it.")
+        # a finished ticket whose support ticket is still open: its requester should hear back
+        for t in done:
+            for sid in t.get('from_support') or []:
+                st = tickets.get(sid)
+                if st and st.get('open', True) and st.get('stage') not in FINISHED:
+                    flags.append(f"  {t['code']} is finished but support ticket {st['code']} is still open. Reply to its requester (ticket review drafts it).")
         grabs = up
         if day_n * 2 >= total_days and grabs:
             flags.append(f"  {len(grabs)} ticket(s) nobody has picked up and half the sprint is gone ({', '.join(t['code'] for t in grabs)}). Keep them for the team to grab, or take them out at the next meeting?")
@@ -135,6 +180,15 @@ def main():
         if flags:
             out.append(f"\nNeeds a look ({len(flags)})")
             out += flags
+
+        off = []
+        for m in team['team']:
+            for o in m['off']:
+                if o['from'] <= end.isoformat() and o['to'] >= start.isoformat():
+                    d1, d2 = date.fromisoformat(o['from']), date.fromisoformat(o['to'])
+                    off.append(f"{first(m['name'])} {say_day(d1)}{'' if d1 == d2 else ' to ' + say_day(d2)}{'' if o['approved'] else ' (not approved yet)'}")
+        out.append('\n' + (f"Off during this sprint, from the app's time-off records: {'; '.join(off)}." if off else
+                           "Nobody on the team has time off in the app during this sprint. Ask at the meeting in case some is not entered yet."))
 
         load = {}
         for t in rows:

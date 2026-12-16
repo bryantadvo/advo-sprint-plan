@@ -19,6 +19,7 @@
   "2027-11-11": "Veterans Day",
   "2027-11-25": "Thanksgiving Day",
   "2027-11-26": "Day after Thanksgiving",
+  "2027-12-23": "Christmas Eve (half day)",
   "2027-12-24": "Christmas Day",
   "2027-12-31": "New Year's Day",
   "2028-02-21": "Presidents' Day",
@@ -28,6 +29,7 @@
   "2028-11-10": "Veterans Day",
   "2028-11-23": "Thanksgiving Day",
   "2028-11-24": "Day after Thanksgiving",
+  "2028-12-22": "Christmas Eve (half day)",
   "2028-12-25": "Christmas Day"
  }
 }

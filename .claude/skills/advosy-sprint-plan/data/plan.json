@@ -478,9 +478,9 @@
    "kind": "UI",
    "next": "Rename the three choices."
   },
-  "VC5D6P": {
+  "1XZQWR": {
    "area": "plate",
-   "summary": "A mocked-up Plate redesign so people with several seats see everything on one screen, with labelled sidebar icons.",
+   "summary": "One Plate for every seat: every to-do, rock and meeting from all of a person's seats and L10s, plus the labelled sidebar, rocks row and scorecard entry from the mockup. VC5D6P was merged in Dec 16.",
    "size": "epic",
    "review": 3,
    "fix": [
@@ -488,19 +488,7 @@
     80
    ],
    "kind": "UI",
-   "next": "Held with 1XZQWR until Zach answers. Gary's one-piece-or-split question still stands."
-  },
-  "1XZQWR": {
-   "area": "plate",
-   "summary": "Zach wants every seat's to-dos and rocks on his Plate without switching seats. VC5D6P is the full design of the same ask.",
-   "size": "check",
-   "review": 0.25,
-   "fix": [
-    0,
-    0
-   ],
-   "kind": "UI",
-   "next": "Held. Waiting on Zach's yes or no to combining it with VC5D6P. The merge, the close and the Comment to Zach are drafted and held."
+   "next": "Gary's question still stands: build it as one piece, or split off the sidebar labels and scorecard entry. Part of it is bug 7YXKQD."
   },
   "XS250Q": {
    "area": "plate",
@@ -765,6 +753,42 @@
    ],
    "kind": "UI",
    "next": "Build a Points form and Details line like Sprint and Epic; the scale is in the ticket's note."
+  },
+  "ME9PKG": {
+   "area": "kb",
+   "summary": "Handbook articles show only the list of sections on phones; the text never appears on Android, and on iPhone only when turned sideways.",
+   "size": "easy",
+   "review": 0.5,
+   "fix": [
+    1,
+    3
+   ],
+   "kind": "UI",
+   "next": "Find the narrow-width layout rule that hides the article pane; Bryan reproduced it at 393 and 412 pixels wide."
+  },
+  "5APV0F": {
+   "area": "tickets",
+   "summary": "Edit a sprint's name, goal and dates after it is made, saved with a History line.",
+   "size": "med",
+   "review": 0.5,
+   "fix": [
+    3,
+    6
+   ],
+   "kind": "UI",
+   "next": "An Edit form on the sprint page like Make sprint. Until then Gary renames Sprint 1 in the database."
+  },
+  "4YNKS1": {
+   "area": "tickets",
+   "summary": "Completing a sprint asks where its open tickets go (Backlog, a sprint that exists, or a new one named there) instead of making the next sprint by itself.",
+   "size": "med",
+   "review": 1,
+   "fix": [
+    4,
+    8
+   ],
+   "kind": "flow",
+   "next": "Needs Gary's view on starting the next sprint automatically. Ties to CXT8FY, the flow that fails today."
   }
  },
  "epics": [
@@ -855,10 +879,6 @@
    "NTD80M"
   ],
   [
-   "1XZQWR",
-   "VC5D6P"
-  ],
-  [
    "DVT24E",
    "ZMBD9R"
   ],
@@ -873,6 +893,14 @@
   [
    "C5A5DA",
    "29M589"
+  ],
+  [
+   "4YNKS1",
+   "CXT8FY"
+  ],
+  [
+   "5APV0F",
+   "NTD80M"
   ]
  ],
  "notes": {

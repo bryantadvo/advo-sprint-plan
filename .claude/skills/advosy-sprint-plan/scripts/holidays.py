@@ -8,7 +8,8 @@ The policy's paid holidays: New Year's Day, Presidents' Day, Memorial Day, Indep
 Thanksgiving Day and the Friday after, Christmas Eve (half day) and Christmas Day. "When a holiday falls on a weekend,
 the nearest weekday is observed": Saturday moves to the Friday before, Sunday to the Monday after.
 
-data/holidays.json is what sprint.js and checkin.py read: {"source": ..., "days": {"yyyy-mm-dd": "<name>"}}. When the
+A day named "... (half day)" is worked in the morning (8:00 to 12:30); every other day is off all day.
+data/holidays.json is what sprint.js and checkin.py read (and ticket review's board.js, from its own copy): {"source": ..., "days": {"yyyy-mm-dd": "<name>"}}. When the
 policy changes, change HOLIDAYS below and run this again.
 """
 import json, os, sys
@@ -43,8 +44,11 @@ def year_days(y):
         observed(date(y, 12, 25)): 'Christmas Day',
     }
     eve = observed(date(y, 12, 24))
-    if eve not in days:   # Christmas Eve on a Saturday or Sunday can land on Christmas's own observed day
-        days[eve] = 'Christmas Eve (half day)'
+    while eve in days or eve.weekday() > 4:
+        # Christmas Eve can land on Christmas's own observed day (2027: Christmas on Saturday is observed Friday
+        # Dec 24): the half day moves to the working day before (Thu Dec 23, 2027), as ticket review has it.
+        eve -= timedelta(days=1)
+    days[eve] = 'Christmas Eve (half day)'
     return days
 
 

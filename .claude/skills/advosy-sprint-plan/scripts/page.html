@@ -53,7 +53,7 @@ h2:first-child{margin-top:0}
 .col h4{margin:0 0 2px;font-size:17px}.col .hrs{font-size:14px;color:var(--mut);margin:0 0 10px}
 .rel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:8px 0 0 14px;font-size:14px}.rel .arrow{color:var(--mut);margin-right:2px}.rel .ri{display:inline-flex;align-items:center}.rel .code{font-size:14px;font-weight:600}
 .ty{font-size:12px;border-radius:999px;padding:1px 8px;font-weight:600;flex:none}.tb{background:light-dark(#fde8e6,#3a1c1a);color:light-dark(#a3261c,#f2a49b)}.ts{background:light-dark(#efe8f7,#2a2140);color:light-dark(#5b3a8f,#c9b3f0)}.tf{background:light-dark(#e6eefc,#18243d);color:light-dark(#1d4fa8,#9dbbf2)}
-.chips .sp{border-color:var(--gd);color:var(--gd)}.chips .s-unsized{border:1px dashed var(--mut)}
+.chips .sp{border-color:var(--gd);color:var(--gd)}.chips .lk{border-style:dashed;font-style:italic}.chips .s-unsized{border:1px dashed var(--mut)}
 .col.l{border-top:6px solid var(--li)}.col.e{border-top:6px solid var(--g)}.col.m{border-top:6px solid var(--mi)}.col.c{border-top:6px dashed var(--gd)}
 .row{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .row:first-of-type{border-top:0}
@@ -104,9 +104,11 @@ const lk=(c,id)=>`<a class="code" href="${URL}${esc(id)}" target="_blank" rel="n
 const link=b=>lk(b.c,b.id);
 const tag=b=>isStory(b)?'<span class="ty ts">Story</span>':`<span class="ty ${isBug(b)?'tb':'tf'}">${isBug(b)?'Bug':'Feature'}</span>`;
 const related=b=>(REL[b.c]||[]).length?`<div class="rel"><span class="arrow" aria-hidden="true">↳</span>${REL[b.c].map(([c,id])=>`<span class="ri">${lk(c,id)}</span>`).join('')}</div>`:'';
-const card=b=>`<article class="card${b.sprint?' taken':''}"><div class="top">${link(b)}${tag(b)}</div><h3>${esc(b.t)}</h3><p class="sum">${esc(b.s)}</p><div class="chips"><span class="s-${b.size}">${SIZE[b.size]}</span><span>${esc(est(b))}</span>${b.k?`<span>${esc(b.k)}</span>`:''}${b.sev?`<span class="${b.sev==='High'||b.sev==='Critical'?'hi':''}">${esc(b.sev)}</span>`:''}<span>${esc(b.st)} · ${esc(b.who)}</span>${b.sprint?`<span class="sp">${esc(b.sprint)}</span>`:''}</div>${b.n?`<p class="next"><b>Next</b> ${esc(b.n)}</p>`:''}${related(b)}</article>`;
+const card=b=>`<article class="card${b.sprint?' taken':''}"><div class="top">${link(b)}${tag(b)}</div><h3>${esc(b.t)}</h3><p class="sum">${esc(b.s)}</p><div class="chips"><span class="s-${b.size}">${SIZE[b.size]}</span><span>${esc(est(b))}</span>${b.k?`<span>${esc(b.k)}</span>`:''}${b.sev?`<span class="${b.sev==='High'||b.sev==='Critical'?'hi':''}">${esc(b.sev)}</span>`:''}<span>${esc(b.st)} · ${esc(b.who)}</span>${likely(b)}${b.sprint?`<span class="sp">${esc(b.sprint)}</span>`:''}</div>${b.n?`<p class="next"><b>Next</b> ${esc(b.n)}</p>`:''}${related(b)}</article>`;
 const row=b=>`<div class="row">${link(b)}${tag(b)}<span class="t">${esc(b.t)}${b.sprint?` <span class="pill">${esc(b.sprint)}</span>`:''}</span><span class="h">${b.est[2]?esc(hr(b.est[0]+b.est[2])):''}</span></div>`;
-const srow=b=>`<div class="row">${link(b)}${tag(b)}<span class="t">${esc(b.t)}</span><span class="h">${esc(b.st)} · ${esc(b.who)}</span></div>`;
+const srow=(b,x='')=>`<div class="row">${link(b)}${tag(b)}<span class="t">${esc(b.t)}</span><span class="h">${esc(b.st)} · ${esc(b.who)}${b.lk?` · likely ${esc(b.lk)}`:''}${typeof x==='string'?x:''}</span></div>`;   // x is extra text; map() passes an index there
+// "likely" is a note for the Tuesday and Thursday meetings, not an assignment: the team assigns itself
+const likely=b=>b.lk?`<span class="lk" title="${esc(b.lkw)}">likely ${esc(b.lk)}</span>`:'';
 const FREE=B.filter(b=>!b.sprint);   // a ticket in a running or coming sprint is taken, not ready to pick
 const sz=k=>FREE.filter(b=>b.size===k);
 function plan(){
@@ -114,7 +116,9 @@ function plan(){
  const col=(cls,h,list,txt)=>list.length?`<div class="col ${cls}"><h4>${h}</h4><p class="hrs">${list.length} tickets · ${tot(list)}. ${txt}</p>${list.map(row).join('')}</div>`:'';
  const RUN=(DATA.sprints||[]).filter(s=>s.live&&s.tickets.length);
  const running=RUN.map(s=>{const l=s.tickets.map(by).filter(Boolean),free=l.filter(b=>b.who==='Unassigned'),held=l.filter(b=>b.who!=='Unassigned');return `<div class="col e"><h4>${esc(s.name)}</h4><p class="hrs">${esc(s.dates)} · ${l.length} open${s.closed?`, ${s.closed} done`:''} · ${tot(l)}.${s.goal?` ${esc(s.goal)}.`:''}</p>${free.length?`<p class="hrs"><b>Up for grabs</b>, nobody on it yet (${free.length})</p>${free.map(srow).join('')}`:''}${held.length?`<p class="hrs"><b>Someone is on it</b> (${held.length})</p>${held.map(srow).join('')}`:''}</div>`}).join('');
- return `${RUN.length?`<h2>In a sprint now</h2><p class="lede">These are in a running sprint, so they are left out of everything below. Grab one by assigning it to yourself.</p><div class="cols">${running}</div>`:''}
+ const LEFT=B.filter(b=>b.ended);
+ return `${LEFT.length?`<h2>Left open when a sprint ended</h2><p class="lede">These go back to the Backlog and out of the sprint, to be reviewed and planned again.</p><div class="cols"><div class="col c"><h4>Back to the Backlog</h4>${LEFT.map(b=>srow(b,` · was in ${esc(b.ended)}`)).join('')}</div></div>`:''}
+ ${RUN.length?`<h2>In a sprint now</h2><p class="lede">These are in a running sprint, so they are left out of everything below. Grab one by assigning it to yourself.</p><div class="cols">${running}</div>`:''}
  ${F.length?`<h2>Suggested next sprint</h2><p class="lede">${esc(DATA.notes.next_sprint||'')} ${F.length} ticket${F.length===1?'':'s'}, about ${tot(F)}.</p><div class="cols">${col('e','Suggested next sprint',F,'')}</div>`:''}
  <h2>Ready to pick, by size</h2><p class="lede">Every open ticket not already in a sprint. Estimates are rough, made from each ticket's notes and the code findings already on it, not a fresh read of the code. Review means confirm it and find the cause; fix means build, test on staging and ship. Hours on the right are the high end.</p>
  <div class="cols">${col('e','Easy wins',sz('easy'),'Half a day or less each.')}${col('m','Medium',sz('med'),'About one to two days each.')}${col('l','Large',sz('large'),'Several days each.')}${col('c','Re-test, decide or merge first',sz('check'),'Could shrink the list before any sprint.')}${col('c','Not sized yet',sz('unsized'),'New since the last planning pass.')}</div>

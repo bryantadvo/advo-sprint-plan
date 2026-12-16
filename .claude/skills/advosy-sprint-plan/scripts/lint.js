@@ -50,7 +50,10 @@ function namesPoster(html, fullName) {
   const firstRe = new RegExp('\\b' + esc(first) + "(?:'s)?\\b(?!\\s+(?!" + esc(last) + '\\b)[A-Z])');
   return words.split(/(?<=[.!?])\s+/).some(s => firstRe.test(s.trim().replace(/^\S+/, '')));
 }
-function lint(text) { return RULES.filter(([re]) => re.test(text || '')).map(([, why]) => why); }
+// Words copied from another ticket or a person (a merge, a quote) go in a <blockquote>, exactly as written; the house
+// style is for our own words, so the rules skip what is quoted (note-rules.md, Copying someone's words).
+const unquoted = t => (t || '').replace(/<blockquote[\s>][\s\S]*?<\/blockquote>/gi, ' ');
+function lint(text) { return RULES.filter(([re]) => re.test(unquoted(text))).map(([, why]) => why); }
 // The note's plain text, as the marker is compared against it (tags removed, common entities decoded).
 const noteText = html => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
 function lintJob(job) {

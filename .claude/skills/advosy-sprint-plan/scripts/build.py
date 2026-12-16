@@ -87,6 +87,27 @@ def main():
     now = datetime.now(timezone.utc)
     live = {s['name'] for s in raw if s.get('ends') and datetime.fromisoformat(s['ends'].replace('Z', '+00:00')) > now}
 
+    # Who will likely take an unassigned ticket: a note for the Tuesday and Thursday meetings, never an assignment (the
+    # team assigns itself; the reviewer, Dec 16). The plan's "likely" (what the team said) wins; otherwise a team
+    # member other than the person running this who has written on the ticket. team.json comes from tickets.js.
+    import os
+    tp = os.path.join(os.path.dirname(os.path.abspath(a.board)), 'team.json')
+    team = load(tp) if os.path.exists(tp) else {'me': '', 'team': []}
+    members = {m['name'] for m in team['team']} - {team.get('me')}
+    short = lambda n: (n or '').replace('Gary W Fenn', 'Gary')
+    def likely(t, p):
+        if t.get('assignee'):
+            return '', ''
+        lk = p.get('likely') if p else None
+        if lk:
+            return (lk, 'what the team said') if isinstance(lk, str) else (lk.get('who', ''), lk.get('why', 'what the team said'))
+        wrote = [n['by'] for n in reversed(t.get('notes') or []) if n.get('by') in members]
+        return (short(wrote[0]), 'has looked into it on the ticket') if wrote else ('', '')
+
+    # A ticket left open in a sprint that has ended goes back to the Backlog to be reviewed and planned again (the
+    # reviewer, Dec 16). Printed below for drafting; the page lists them apart until they are moved.
+    leftover = [t['code'] for t in dev if t.get('sprint') and t.get('sprint') not in live]
+
     tickets, unsized = [], []
     for t in sorted(dev, key=lambda t: t['created']):
         c, p = t['code'], pt.get(t['code'])
@@ -99,6 +120,8 @@ def main():
             'k': p.get('kind', ''), 'n': p.get('next', ''), 'sev': t.get('severity') or '', 'st': t['stage'],
             'who': (t.get('assignee') or 'Unassigned').replace('Gary W Fenn', 'Gary'),
             'sprint': t.get('sprint') if t.get('sprint') in live else '',
+            'lk': likely(t, pt.get(c))[0], 'lkw': likely(t, pt.get(c))[1],
+            'ended': t.get('sprint') if c in leftover else '',
         })
     areas = list(plan.get('areas', []))
     if unsized:
@@ -121,6 +144,10 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     with open(a.out, 'w') as f:
         f.write(tpl.replace('__DATA__', blob))
+
+    if leftover:
+        print('left open in an ended sprint, draft each back to Backlog and out of the sprint for review: '
+              + ', '.join(f"{c} ({by[c]['sprint']}, {by[c]['stage']}{', ' + by[c]['assignee'] if by[c].get('assignee') else ''})" for c in leftover))
 
     # What the page showed last time vs now, for every running sprint: tickets added or taken out by anyone (in the
     # app, not only through this skill), who picked one up, and stage moves. So the page is never trusted over the app.

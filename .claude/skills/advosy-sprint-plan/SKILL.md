@@ -29,11 +29,17 @@ Its own browser runs on port 9334 with its profile in `scripts/profiles/` (ticke
 keeps the login between sessions on the same machine.
 
 1. `bash scripts/ensure-server.sh`. Exit 0 means logged in; 2 means run login.js.
-2. `node scripts/login.js > login.out &` (the reviewer's email from `defaults.json`, or pass another). It asks the
-   app for a code and waits two minutes for it.
-3. Read the newest code from the reviewer's Gmail (`from:noreply@advosy.app subject:"Verification Code"
-   newer_than:1h`, newest thread first), write it to `scripts/login.code`, and wait for LOGGED IN in `login.out`.
+2. `node scripts/login.js <their email> > login.out &` with the email of the person running the session (from the
+   session context; `defaults.json` holds only the reviewer's). It asks the app for a code and waits two minutes.
+3. Read the newest code from their Gmail (`from:noreply@advosy.app subject:"Verification Code" newer_than:1h`,
+   `THREAD_VIEW_SUMMARY`, newest message), write it to `scripts/login.code`, and wait for LOGGED IN in `login.out`.
    Never mark, label or archive the email.
+4. **No Gmail connector, or no code in it within two minutes**: stop and tell them in chat why, before anything
+   else, for example
+   "To sign in to advosy.app as you, I need the one-time code the app emails you. Please connect Gmail
+  (claude.ai, Settings, Connectors) so I can read it, or paste the 6-digit code here when it arrives. I read only
+  that code; nothing else in your mail is opened, marked or changed."
+   Then wait. Never try another address, someone else's mailbox or a shared login (the reviewer, Dec 16).
 
 When ticket review's browser is already logged in during the same session, a command can borrow it with
 `ADVOSY_PORT=9333` instead of logging in twice. Log in only as the person running the session.
@@ -45,8 +51,9 @@ email code is needed), or a read-only export the app writes on a schedule.
 
 Scratch files go in the session scratchpad (`$SP`), never the repo.
 
-1. **Refresh**: `node scripts/tickets.js $SP/sp` writes `tickets.json`, `sprints.json` and `epics.json`, and prints
-   the open dev tickets, how many sit in no running or coming sprint, and each live sprint.
+1. **Refresh**: `node scripts/tickets.js $SP/sp` writes `tickets.json`, `sprints.json`, `epics.json` and `team.json`
+   (the team and its time off), and prints the open dev tickets, how many sit in no running or coming sprint, each
+   live sprint and any time off ahead.
 2. **Build**: `bash scripts/refresh.sh $SP` runs step 1 and builds `$SP/sprint-plan/index.html` (build.py with
    `--snapshot data/snapshot.json`). It prints the open tickets missing from the plan, the plan entries that are no
    longer open, and **what changed in the running sprints since the last build**: tickets added or taken out, who
@@ -87,16 +94,45 @@ After a real run, each tool reloads and checks the result by a database read, an
 - Not possible in the app today: editing or deleting a sprint (NTD80M, and the feature request to edit one), or
   setting a ticket's points (Z1VS8P). Ask the developers, never the database.
 - **Completing a sprint makes the next one.** The app's Start next sprint flow mints a sprint the same length,
-  starting the day after, schedules its Planning and Review meetings, and moves every unfinished ticket onto it. It
-  fails today (CXT8FY). Once fixed, completing a sprint that ends before a break (Sprint 1 ends Dec 23) would make a
-  sprint over the holidays with an unchosen name, so say that on the card and draft it only when the reviewer wants
-  it. A feature request asks that Complete instead ask where open work goes and make nothing unless chosen.
+  starting the day after, books a Planning meeting (1 hour at its start) and a Review meeting (1.5 hours at its end)
+  on the app's calendar from the Dev Sprint Planning and Dev Sprint Review series, and moves every unfinished ticket
+  onto it. Making a sprint with Make sprint books no meetings. The flow fails today (CXT8FY).
+- **We run several sprints at once**, which Scrum does not, so completing each one would leave a trail of empty,
+  unnamed sprints (the reviewer, Dec 16). Until 4YNKS1 is built (Complete asks where open work goes and makes
+  nothing unless chosen), do not complete sprints at all: a sprint simply ends on its date, and the skill handles
+  what was left open (below). Draft a `sprint-complete` only when the reviewer asks for one by name, and say on the
+  card what it would make.
 
 ## Who works what
 
 The team picks its own work: each person assigns themselves to a ticket in a sprint and moves it to In progress
-(the reviewer, Dec 15). The skill never drafts an assignment for sprint work and never suggests who should take a
-ticket. Planning decides what goes in a sprint; the page and the check-in show what is still up for grabs.
+(the reviewer, Dec 15). The skill never drafts an assignment for sprint work. Planning decides what goes in a sprint;
+the page and the check-in show what is still up for grabs.
+
+**Likely to take it.** For the Tuesday and Thursday team meetings (company holidays skipped), an unassigned ticket
+shows "likely <name>" on the planning page and in the check-in (the reviewer, Dec 16). It is a note, never an
+assignment. It comes from the plan's `likely` (what the team said at a meeting, in chat), or else from a team member
+other than the person running the skill who has written on the ticket ("has looked into it"). Nothing else counts:
+not who wrote the code (Gary writes it all) and not who was assigned before. When the reviewer says who will likely
+take something, put it in `plan.json` and republish the page.
+
+## When work is finished
+
+- **In review** means the work is done and needs testing before it is closed. The reviewer or anyone on the team
+  tests it and closes it. The check-in lists these as waiting for someone to test, and flags one that has waited
+  2 working days.
+- **Resolve** means the developer checked it themselves; nobody needs to step in (the reviewer, Dec 16).
+- Either way, a finished dev ticket's open support ticket (from_support) needs a reply to its requester. The
+  check-in names it; the ticket review skill drafts the reply.
+
+## When a sprint ends
+
+A ticket still open when its sprint's end date passes goes back to the Backlog and out of the sprint, to be reviewed
+again and planned into a new sprint (the reviewer, Dec 16). The refresh prints them ("left open in an ended
+sprint"), the check-in names them and the planning page lists them under Left open when a sprint ended. Draft one
+`post.js` job each, `"sprint": null` with `"stage": {"action": "change", "to": "Backlog"}` and a short Internal note
+saying which sprint it was in and that it waits for the next planning, and run them once accepted. At the next
+planning, put each one back into a sprint or leave it in the Backlog.
 
 ## Adding work mid-sprint
 
@@ -127,8 +163,11 @@ Christmas).
   `"holidays_ok"` with the reviewer's reason. Pick the dates around the holidays instead: two full weeks, Monday to
   Friday.
 - **Time off.** The 7.1 Vacation Policy (https://advosy.app/kb/handbook/vacation-policy) asks for PTO a week ahead
-  (3 days at the least). At planning, ask who has approved time off inside the sprint's dates and plan less work for
-  them; the app has no time-off records to read yet.
+  (3 days at the least). tickets.js reads each team member's time off from the app (the Time section of their
+  profile, approved or waiting) into `team.json`: the days only, never the kind of leave or a note. The Make a sprint
+  card and the check-in name who is off inside the sprint's dates. At planning, still ask the reviewer whether anyone
+  will be out that is not entered yet, and plan less work for them. Google Calendar is not read: the connector sees
+  only the person's own calendar.
 - **Length.** Two weeks is the default, but a sprint can be shorter to finish before a break: Sprint 1 ran six
   working days, Dec 16 to 23, ending before Christmas Eve (the reviewer, Dec 15). Fill a short sprint with what fits
   and add more as tickets finish, since our hour estimates may run high.
@@ -142,8 +181,10 @@ with its owner (Taken, not started and Up for grabs, nobody on it yet, listed ap
 move for 3 working days, a Critical or High bug quiet for 2, a ticket someone holds that is still in Backlog after 2
 working days, and past halfway, how many nobody has picked up) and what each assigned person still holds. A ticket
 nobody holds is never a problem on its own, since the team picks its own work. `--sprint "<name>"` picks one,
-`--asof yyyy-mm-dd` reports as of another day. Run it before each team meeting and at the sprint's halfway point;
-it changes nothing. Anything in Needs a look becomes a drafted Internal note to the owner, never a nudge sent
+`--asof yyyy-mm-dd` reports as of another day. It also names the next team meeting, who is off during the sprint,
+In review tickets waiting to be tested, finished tickets whose support requester still needs a reply, likely names
+on unassigned tickets, and any ended sprint with tickets left open. Run it before each Tuesday and Thursday team
+meeting (skipping company holidays) and at the sprint's halfway point; it changes nothing. Anything in Needs a look becomes a drafted Internal note to the owner, never a nudge sent
 without approval.
 
 ## Points
@@ -223,6 +264,8 @@ work; the old ticket gets an Internal note naming the new one.
   - `review`: hours to confirm it and find the cause. `fix`: `[low, high]` hours to build, test on staging and ship.
   - `kind`: UI, Flow, Flow engine, Permission, Data, Email, Notifications, Integration, Docs, Code cleanup.
   - `next`: the one next step, in a sentence.
+  - `likely` (optional): who will likely take it, as the team said, a name or `{"who", "why"}`. A note for the
+    meetings, never an assignment (Who works what).
 - `epics`: `name`, `why`, `tickets` (codes). A ticket can sit in an epic and a size column both.
 - `notes.sprints` says what can be done about the open sprints.
 - `related`: hand-made pairs the build cannot find on its own (a duplicate pair, two halves of one fix).

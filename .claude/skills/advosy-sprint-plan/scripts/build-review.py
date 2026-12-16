@@ -47,7 +47,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; extra = None; page_title = 'Sprint Planning Drafts'
     if '--title' in a:
         i = a.index('--title'); page_title = a[i + 1]; del a[i:i + 2]
-    titles = {}
+    titles, team = {}, []
     if '--board' in a:
         i = a.index('--board'); bdir = a[i + 1]; del a[i:i + 2]
         try:
@@ -55,6 +55,10 @@ if __name__ == '__main__':
             bp = bdir if os.path.isfile(bdir) else os.path.join(bdir, 'tickets.json')
             with open(bp) as f: titles = {t.get('code'): t.get('title') or '' for t in json.load(f)}
         except (OSError, ValueError): titles = {}
+        try:
+            # team.json beside it (tickets.js): time off, for the Make a sprint card
+            with open(os.path.join(os.path.dirname(bp), 'team.json')) as f: team = json.load(f)['team']
+        except (OSError, ValueError, KeyError, NameError): team = []
     if '--extra' in a:
         i = a.index('--extra')
         with open(a[i + 1]) as f: extra = f.read()
@@ -103,6 +107,16 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
              "<button class=ghost onclick='acceptAll()'>Accept all</button><button onclick='copyAnswers(this)'>Copy my answers</button></div>"
              "<div class=st id=st>Nothing is posted until you Accept a draft. Don't send drops it. When you are finished, say done in chat.</div></div>"]
     prev = None; nowhy = []
+    def offline(a_, b_):
+        # who has time off in the app inside the sprint's dates (dates only, never the kind of leave)
+        if not (a_ and b_): return ''
+        from datetime import date as _d
+        md = lambda x: _d.fromisoformat(x).strftime('%b ') + str(_d.fromisoformat(x).day)
+        off = [f"{html.escape(m['name'].split(' ')[0])} {md(o['from'])}{'' if o['to'] == o['from'] else ' to ' + md(o['to'])}{'' if o['approved'] else ' (not approved yet)'}"
+               for m in team for o in m.get('off', []) if o['from'] <= b_ and o['to'] >= a_]
+        return (f"<p>Time off in the app during these dates: {'; '.join(off)}. Plan less work for them.</p>" if off
+                else "<p>Nobody on the team has time off in the app during these dates. Tell me if someone will be out.</p>")
+
     def answer_box(f_, noreply_ok=False):
         return (f"<div class=ans><button class=g aria-pressed=false onclick=\"mark('{f_}','accept')\">Accept</button>"
                 f"<button class=x aria-pressed=false onclick=\"mark('{f_}','modify')\">Modify</button>"
@@ -121,6 +135,7 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
                 head, body = 'Make a sprint', (f"<p>Make the sprint <b>{e('name')}</b>, from {e('starts')} at 9 AM to {e('ends')} at 2 PM, Arizona time. "
                                               "Its name stays as it is once made, so change it with Modify if it doesn't fit.</p>"
                                               + (f"<p>Its goal is “{e('goal')}”</p>" if j.get('goal') else '<p>It has no goal written yet.</p>')
+                                              + offline(j.get('starts'), j.get('ends'))
                                               + "<p><em>The app has no edit or delete for a sprint yet, so check the name and dates.</em></p>")
             elif j['op'] == 'epic-create':
                 head, body = 'Make an epic', (f"<p>Make the epic <b>{e('title')}</b>. The app files it in Triage, reported by you.</p>"

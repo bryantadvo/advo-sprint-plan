@@ -191,6 +191,14 @@ way the reviewer writes: a greeting by first name, what is happening in plain wo
   decided). Never guess pronouns from a name: use the name again or "they". Summarise a colleague's message rather
   than quoting it word for word.
 
+## Copying someone's words
+
+When a merge or a split carries another ticket's description or notes over, copy them word for word inside a
+`<blockquote>`, one per piece, each after a plain line saying where it came from and when ("VC5D6P's description",
+"My note on VC5D6P, Nov 19"). Keep their formatting; the house style is for our own words, and lint skips what is
+quoted. Mention links in copied notes become plain names, so nobody is notified twice. A short summary of the whole
+ticket above the copy is welcome when it helps whoever does the work next; never repeat what the keeper already says.
+
 ## Titles (new tickets)
 - A new ticket's title, or a support ticket's summary, is a few words that name the problem, at most 45 characters
   (`lint.js` refuses longer): "KB list keeps deleted article", "Notice replies miss the ticket". No full sentence,
