@@ -233,6 +233,8 @@ textarea{width:100%;margin-top:8px;font:inherit;font-size:14px;padding:8px 10px;
 
     # ---- page script: answers kept in `A`, saved to db "answers/<folder>" when the db is there ----
     parts.append("""<script>
+// a republished page opens at the top, so nothing new is missed below where the reader was
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo(0, 0);
 const A={};                                   // folder -> {verdict, comment}
 const cards=[...document.querySelectorAll('.c[data-folder]')];
 const H=Object.fromEntries(cards.map(c=>[c.dataset.folder,c.dataset.hash]));
